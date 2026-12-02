@@ -173,6 +173,104 @@ body.punch .modes{display:none}
 .cgt th,.cgt td{white-space:nowrap}
 @media print{body>*:not(.print-target){display:none!important}.print-target{position:static!important;display:block!important;background:#fff!important;padding:0!important}.print-target .box{box-shadow:none!important;max-width:none!important;color:#000!important;background:#fff!important}.noprint{display:none!important}.slip{page-break-after:always;padding:12px}}
 .cimg{width:48px;height:48px;object-fit:contain;border-radius:6px;background:var(--bg);cursor:pointer}.ord.orange{background:color-mix(in srgb,#fd7e14 26%,var(--surface));border-right-color:#fd7e14}.ord-root .st-orange{}
+
+/* ===================== صفحه عمومی مشتری (?shop) ===================== */
+body.shopmode>header{display:none}
+body.shopmode main{max-width:none;padding:0}
+.shop{--sp:#b91c2c;--sa:#e11d48;--sbg:#f5f6f8;--st:color-mix(in srgb,var(--sp) 8%,#fff);background:var(--sbg);color:#20242c;min-height:100vh;line-height:1.8;text-align:right}
+.shop *{box-sizing:border-box}
+.shop{overflow-x:hidden}
+.shop a{color:inherit;text-decoration:none}
+.shop .wrap{width:min(100% - 28px,620px);margin:0 auto;padding:22px 0 42px}
+.shop .sec{margin-top:23px}
+.shop .sec.t-hero{margin-top:0}
+.shop .sec.t-footer{margin-top:10px}
+.shop .hero{position:relative;overflow:hidden;background:linear-gradient(145deg,color-mix(in srgb,var(--sp) 80%,#000),color-mix(in srgb,var(--sp) 86%,#ff3b5c));border-radius:28px;padding:28px 22px 25px;color:#fff;box-shadow:0 14px 34px color-mix(in srgb,var(--sp) 22%,transparent)}
+.shop .hero:after{content:"";position:absolute;width:230px;height:230px;border:1px solid #ffffff24;border-radius:50%;left:-85px;top:-115px;box-shadow:0 0 0 24px #ffffff0b,0 0 0 50px #ffffff08;pointer-events:none}
+.shop .hero .hbg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.28}
+.shop .brand{display:flex;align-items:center;gap:13px;position:relative;z-index:1}
+.shop .logo{width:62px;height:62px;border-radius:19px;background:#fff;color:var(--sp);display:grid;place-items:center;font-size:25px;font-weight:900;overflow:hidden;flex:none;box-shadow:0 5px 18px #0000002e}
+.shop .logo img{width:100%;height:100%;object-fit:cover}
+.shop .hero h1{font-size:25px;margin:0;font-weight:900;line-height:1.5}
+.shop .tagl{margin:3px 0 0;color:#ffe5e8;font-size:14px}
+.shop .intro{position:relative;z-index:1;margin:22px 0 0;font-size:14.5px;color:#fff5f6;max-width:450px;white-space:pre-line}
+.shop .cta{position:relative;z-index:1;margin-top:18px;font:inherit;font-weight:800;border:0;border-radius:13px;background:#fff;color:var(--sp);padding:11px 22px;cursor:pointer}
+.shop .sec-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 3px 11px}
+.shop h2{font-size:17px;margin:0;font-weight:800;color:inherit}
+.shop .hint{font-size:12px;color:#6b7280}
+.shop .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.shop .tile{background:#fff;color:#20242c;border:1px solid #eceef1;border-radius:17px;padding:14px;display:flex;align-items:center;gap:11px;min-height:76px;transition:.15s}
+.shop .tile:active{transform:scale(.985)}
+.shop .ico{width:42px;height:42px;border-radius:14px;background:var(--st);color:var(--sp);display:grid;place-items:center;flex:none}
+.shop .ico svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.shop .tile b{display:block;font-size:14px;line-height:1.5}
+.shop .tile small{display:block;color:#6b7280;font-size:12px;margin-top:2px;line-height:1.5}
+.shop .lay-i{display:flex;flex-wrap:wrap;gap:14px}
+.shop .icn{width:84px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;font-weight:700}
+.shop .icn .ico{width:56px;height:56px;border-radius:18px}
+.shop .icn .ico svg{width:26px;height:26px}
+.shop .btnl{display:flex;align-items:center;justify-content:center;gap:10px;background:var(--sp);color:#fff;border-radius:16px;padding:13px;font-weight:800;margin-bottom:10px}
+.shop .btnl .ico{background:#ffffff26;color:#fff;width:34px;height:34px;border-radius:10px}
+.shop .btnl .ico svg{width:18px;height:18px}
+.shop .branch,.shop .offer{background:#fff;color:#20242c;border:1px solid #eceef1;border-radius:18px;overflow:hidden;margin-top:10px}
+.shop .branch img.ci,.shop .offer img.ci{width:100%;height:160px;object-fit:cover;display:block}
+.shop .bd{padding:15px}
+.shop .branch-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.shop .branch h3,.shop .offer h3{font-size:15px;margin:0}
+.shop .status{font-size:11px;background:var(--st);color:var(--sp);padding:3px 10px;border-radius:20px;white-space:nowrap}
+.shop .badge{display:inline-block;background:var(--sa);color:#fff;font-weight:800;font-size:12px;border-radius:999px;padding:1px 12px;margin-bottom:6px}
+.shop .branch p,.shop .offer p{font-size:13.5px;color:#4b5563;margin:8px 0 4px;white-space:pre-line}
+.shop .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.shop .action{font-size:13px;border-radius:10px;padding:8px 14px;background:var(--st);color:var(--sp);font-weight:700}
+.shop .action.primary{background:var(--sp);color:#fff}
+.shop .txt{white-space:pre-line;font-size:14.5px}
+.shop .note{font-size:12px;color:#6b7280;margin:9px 2px 0}
+.shop .message{position:relative;background:#fff;color:#20242c;border:1px solid #eceef1;border-radius:18px;padding:16px}
+.shop label{display:block;font-size:13px;font-weight:700;margin:10px 0 5px;color:inherit}
+.shop input,.shop select,.shop textarea{width:100%;border:1px solid #e4e6ea;border-radius:11px;padding:11px 12px;font:inherit;font-size:14px;background:#fff;color:#20242c;outline:none}
+.shop input:focus,.shop select:focus,.shop textarea:focus{border-color:#dc7180;box-shadow:0 0 0 3px color-mix(in srgb,var(--sp) 12%,transparent)}
+.shop textarea{min-height:100px;resize:vertical}
+.shop .submit{width:100%;border:0;border-radius:12px;background:var(--sp);color:#fff;font:inherit;font-size:15px;font-weight:800;padding:12px;margin-top:13px;cursor:pointer}
+.shop .ferr{color:#b03a2e;font-weight:600;margin-top:8px;font-size:13px;min-height:1px}
+.shop .ferr.ok{color:#2c7a57}
+.shop .hp{position:absolute;left:0;top:0;width:1px;height:1px;overflow:hidden;opacity:0;clip-path:inset(50%);pointer-events:none}
+.shop .thanks{text-align:center;padding:14px 4px}
+.shop .thanks .tick{width:54px;height:54px;border-radius:50%;background:#2c7a57;color:#fff;font-size:30px;line-height:54px;margin:0 auto 10px}
+.shop footer.ft{text-align:center;color:#9297a1;font-size:12px;padding:14px 0 0}
+.shop .sec[class*=bgp-]{border-radius:22px;padding:18px}
+.shop .bgp-white{background:#fff;border:1px solid #eceef1}
+.shop .bgp-soft{background:var(--st)}
+.shop .bgp-primary{background:var(--sp);color:#fff}
+.shop .bgp-primary .hint,.shop .bgp-primary .note{color:#ffffffcc}
+.shop .bgp-accent{background:var(--sa);color:#fff}
+.shop .bgp-accent .hint,.shop .bgp-accent .note{color:#ffffffe0}
+@media(min-width:560px){.shop .grid{grid-template-columns:repeat(3,minmax(0,1fr))}.shop .wrap{padding-top:34px}.shop .hero{padding:34px 30px}}
+@media(max-width:700px){.shop .hm{display:none!important}}
+@media(min-width:701px){.shop .hd{display:none!important}}
+
+/* ===================== پنل مدیریت صفحه مشتری ===================== */
+.sadm .srow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sadm .grow{flex:1;min-width:0}
+.sadm .sico{font-size:22px}
+.sadm.off{opacity:.65}
+.sadm .sbody{border-top:1px dashed var(--line);margin-top:12px;padding-top:4px}
+.sadm .clr{height:44px;padding:3px;cursor:pointer}
+.sadm .thumb{width:84px;height:56px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.sadm .sstat{display:inline-block;border-radius:999px;padding:2px 12px;font-size:13px;font-weight:600;border:1px solid var(--line)}
+.sadm .sstat.warn{border-color:var(--accent);color:var(--accent-ink);background:color-mix(in srgb,var(--accent) 22%,var(--surface))}
+.sadm .sstat.ok{border-color:var(--ok);color:var(--ok)}
+.sadm pre{direction:ltr;text-align:left;white-space:pre-wrap;background:var(--bg);border-radius:10px;padding:10px;font-size:12px;overflow-x:auto}
+.sadm .msg{border-top:1px solid var(--line);padding:12px 0}
+.sadm .msg:first-of-type{border-top:0}
+.sadm .msg p{white-space:pre-line;margin:6px 0}
+.pv{margin:0 auto;border:1px solid var(--line);border-radius:22px;overflow:hidden;background:var(--bg)}
+.pvM{max-width:400px}
+.pvM .shop .hm{display:none!important}
+.pvM .shop .hd{display:block!important}
+.pvD .shop .hd{display:none!important}
+.pvD .shop .hm{display:block!important}
+.pv .shop{min-height:0}
+.pvM .shop .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 </style>
 </head>
 <body>
@@ -291,20 +389,21 @@ function applySettings(rows){
   document.querySelectorAll('.grp').forEach(e => e.innerHTML = groupOpts());
 }
 async function loadCycle(){
-  try{ applySettings(await sb('/rest/v1/settings?select=key,value')); }catch(e){}
+  try{ applySettings(await sb('/rest/v1/settings?select=key,value&key=in.(cycle_note,product_groups)')); }catch(e){}
 }
 
 /* ---------- وضعیت رابط ---------- */
 let O = {avail:[], codes:{}, bookings:[], visitors:[], invites:[], loaded:false};
-let ui = {mode:(new URLSearchParams(location.search).has('punch') ? 'punch' : 'visitor'), v:{step:'code'}, form:{}, edit:null, editB:null, editR:null, editTerms:false, lastInv:null, inv:{date:'', time:'', phone:'', name:'', hours:48}, q:'', gf:'', tab:'days', err:'', busy:false, loading:false, af:{date:todayStr(), from:'09:00', to:'12:00'}};
+let ui = {mode:(new URLSearchParams(location.search).has('punch') ? 'punch' : new URLSearchParams(location.search).has('shop') ? 'shop' : 'visitor'), v:{step:'code'}, form:{}, edit:null, editB:null, editR:null, editTerms:false, lastInv:null, inv:{date:'', time:'', phone:'', name:'', hours:48}, q:'', gf:'', tab:'days', err:'', busy:false, loading:false, af:{date:todayStr(), from:'09:00', to:'12:00'}};
 const errHtml = () => ui.err ? `<div class="err" role="alert">${esc(ui.err)}</div>` : '';
 if(ui.mode === 'punch') document.body.classList.add('punch');
+if(ui.mode === 'shop') document.body.classList.add('shopmode');
 function setMode(m){
   ui.mode = m; ui.err = '';
   if(m === 'owner' && session && ORD.role() !== 'clerk' && ORD.role() !== 'inactive' && !O.loaded && !ui.loading) loadOwner(); else render();
 }
 function render(){
-  $('#app').innerHTML = ui.mode === 'visitor' ? visitorView() : ui.mode === 'punch' ? ORD.punchView() : ui.mode === 'clerk' ? ORD.clerkView() : ownerView();
+  $('#app').innerHTML = ui.mode === 'shop' ? SHOP.view() : ui.mode === 'visitor' ? visitorView() : ui.mode === 'punch' ? ORD.punchView() : ui.mode === 'clerk' ? ORD.clerkView() : ownerView();
   $('#m-visitor').classList.toggle('on', ui.mode === 'visitor');
   $('#m-owner').classList.toggle('on', ui.mode === 'owner');
   $('#m-clerk').classList.toggle('on', ui.mode === 'clerk');
@@ -1481,9 +1580,10 @@ const SEC={dash:['داشبورد',[['reports','گزارش‌ها'],['liquid','ن
  hr:['حضور و حقوق',[['log','ورود و خروج'],['sheet','کارکرد ماهانه'],['pay','حقوق'],['slip','فیش حقوقی'],['people','نفرات'],['hol','تعطیلات']]],
  info:['اطلاعات',[['companies','شرکت‌ها'],['requests','درخواست‌ها'],['groups','گروه‌های کالایی']]],
  settings:['تنظیمات',[['users','کاربران'],['tools','تنظیمات ابزار']]],
+ shop:['صفحه مشتری',[['edit','ویرایش صفحه'],['preview','پیش‌نمایش و انتشار'],['messages','پیام‌های مشتریان']]],
  acct:['حساب من',[['main','حساب من']]]};
 const secOk=k=>k==='catalog'?(has('catalog')||has('catalog_edit')):has(k);
-const allowed=()=>isMgr()?['dash','visitor','orders','finance','sales','catalog','hr','info','settings']:['orders'].concat(['dash','finance','sales','catalog','hr','info'].filter(secOk),['acct']);
+const allowed=()=>isMgr()?['dash','visitor','orders','finance','sales','catalog','hr','info','shop','settings']:['orders'].concat(['dash','finance','sales','catalog','hr','info'].filter(secOk),['acct']);
 function shell(){
  const al=allowed();if(!al.includes(S.sec))S.sec=al.includes('orders')?'orders':al[0];
  const subs=SEC[S.sec][1];let sub=S.subs[S.sec]||subs[0][0];if(!subs.some(x=>x[0]===sub))sub=subs[0][0];S.subs[S.sec]=sub;
@@ -1492,6 +1592,7 @@ function shell(){
  return nav+body(sub)}
 function body(sub){
  if(S.sec==='visitor')return ({days:daysTab,invites:invitesTab,bookings:bookingsTab}[sub])();
+ if(S.sec==='shop')return SHOP.admin(sub);
  if(S.sec==='settings'&&sub==='tools')return settingsTab()+wrap(viewTools()+exportCard()+backupCard(),'settings.tools');
  if(S.sec==='hr'){if(S.hrFailed)return wrap(`<div class="card"><p>${esc(S.hrFailed)}</p><p class="muted">اسکریپت پایگاه داده (supabase_schema.sql) را دوباره اجرا کنید تا جدول‌های حضور و حقوق ساخته شوند.</p><button class="btn block" onclick="ORD.refresh()">تلاش دوباره</button></div>`,'err');if(!S.hrLoaded){ensureHr();return '<p class="muted">در حال بارگذاری…</p>'}}
 
@@ -2901,8 +3002,451 @@ function bindExport(){
 return {role:()=>role,punch:punchDo,punchView,perms,ownerView,clerkView,clerkLogin,bind,reset,boot,retry,refresh,sec:secGo,sub:subGo,newOrder:()=>openOrder(),afterLogin:async()=>{role=null;S.loaded=false;S.failed=null;await loadMe()}};
 })();
 
+/* ===================================================================
+   صفحه عمومی مشتری افق پلاس  (آدرس:  ...?shop )
+   - مشتری فقط همین صفحه را می‌بیند؛ بخش‌های مدیریت/ویزیتور/سفارش نمایش داده نمی‌شود.
+   - محتوا و ظاهر از «مدیر ← صفحه مشتری» قابل تغییر است و در جدول settings
+     (کلیدهای shop_draft و shop_live) ذخیره می‌شود؛ نیازی به SQL ندارد.
+   =================================================================== */
+const SHOP=(function(){
+'use strict';
+const KL='shop_live',KD='shop_draft',CK='shop_cache_v2';
+const str=v=>String(v==null?'':v);
+const rid=()=>'s'+Math.random().toString(36).slice(2,7);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const ser=o=>JSON.stringify(o);
+const hex=c=>/^#[0-9a-f]{6}$/i.test(str(c))?str(c):null;
+
+const TYPES={hero:'سربرگ اصلی',social:'راه‌های ارتباطی',branches:'شعب و فروشگاه‌ها',offers:'تخفیف‌ها و پیشنهادهای ویژه',text:'متن / معرفی',form:'فرم پیام به مدیریت',footer:'پایین صفحه'};
+const TICON={hero:'🏷️',social:'📱',branches:'📍',offers:'🔥',text:'📝',form:'✉️',footer:'🔻'};
+const KINDS={instagram:['اینستاگرام','صفحه رسمی افق پلاس'],telegram:['تلگرام','کانال اطلاع‌رسانی'],bale:['بله','ارتباط و دریافت پیام'],eitaa:['ایتا','کانال افق پلاس'],whatsapp:['واتساپ','پیام مستقیم'],rubika:['روبیکا','کانال افق پلاس'],phone:['تماس تلفنی','تماس با ما'],website:['وب‌سایت','سایت رسمی فروشگاه'],email:['ایمیل','ارسال ایمیل'],other:['لینک دیگر','']};
+const PH={instagram:'نام کاربری، مثلاً ofoghplus',telegram:'نام کاربری یا لینک کانال',bale:'آیدی یا لینک کانال',eitaa:'آیدی یا لینک کانال',rubika:'آیدی یا لینک کانال',whatsapp:'شماره، مثلاً 09121234567',phone:'شماره تلفن',website:'آدرس سایت',email:'آدرس ایمیل',other:'لینک کامل (https://…)'};
+const BGS=[['none','بدون پس‌زمینه'],['white','کارت سفید'],['soft','رنگ ملایم'],['primary','رنگ اصلی'],['accent','رنگ تأکید']];
+const SVG={
+ instagram:'<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/>',
+ telegram:'<path d="m21 3-7.2 18-3.7-7.1L3 10.2 21 3Z"/><path d="m10.1 13.9 5-5"/>',
+ bale:'<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v9a2.5 2.5 0 0 1-2.5 2.5H11l-5 4v-4.2A2.5 2.5 0 0 1 4 14.5Z"/>',
+ eitaa:'<path d="M12 3a9 9 0 1 0 9 9"/><path d="M16 8v5a2 2 0 0 0 4 0V9a8 8 0 1 0 1 6"/>',
+ whatsapp:'<path d="M20 11.5a8 8 0 0 1-11.8 7L4 20l1.5-4A8 8 0 1 1 20 11.5Z"/><path d="M9 9c1 3 2 4 5 5l1-1 2 1"/>',
+ website:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+ rubika:'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="m10 8.5 6 3.5-6 3.5Z"/>',
+ phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v3a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2Z"/>',
+ email:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3 8 9 6 9-6"/>',
+ other:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'
+};
+const ico=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${SVG[k]||SVG.other}</svg>`;
+
+/* ---------- محتوای پیش‌فرض (مطابق طرح اولیه) ---------- */
+const DEF=()=>({v:2,pageTitle:'ارتباط با افق پلاس',theme:{primary:'#b91c2c',accent:'#e11d48',bg:'#f5f6f8'},sections:[
+ {id:'hero1',type:'hero',enabled:true,logo:'افق',logoImg:'',brand:'افق پلاس',slogan:'خرید هوشمند یعنی افق',intro:'به صفحه رسمی ارتباط با افق پلاس خوش آمدید. از اینجا می‌توانید شعب، راه‌های تماس، شبکه‌های اجتماعی و پیام خود را به‌سادگی پیدا کنید.',cta:'',ctaTo:'',bgImg:''},
+ {id:'soc1',type:'social',enabled:true,title:'راه‌های ارتباطی',sub:'همیشه در دسترس شما',layout:'tiles',bg:'none',items:['instagram','telegram','bale','eitaa','whatsapp','website'].map(k=>({kind:k,label:'',sub:KINDS[k][1],value:''}))},
+ {id:'brn1',type:'branches',enabled:true,title:'شعب افق پلاس',sub:'اطلاعات و مسیر دسترسی',bg:'none',note:'',items:[{name:'افق پلاس کلاک',status:'شعبه فعال',address:'',hours:'',phone:'',map:'',img:''}]},
+ {id:'ofr1',type:'offers',enabled:false,title:'تخفیف‌ها و پیشنهادهای ویژه',sub:'پیشنهادهای روز افق پلاس',bg:'none',items:[{badge:'ویژه',title:'',text:'',img:'',link:'',linkText:'مشاهده'}]},
+ {id:'frm1',type:'form',enabled:true,title:'ارسال پیام به افق پلاس',sub:'پیشنهاد، انتقاد یا درخواست',bg:'none',topics:'پیشنهاد\nانتقاد یا شکایت\nپیگیری سفارش\nهمکاری\nاستخدام\nسایر موارد',btn:'ثبت پیام',note:'',mode:'channel',kind:'whatsapp',target:''},
+ {id:'ftr1',type:'footer',enabled:true,text:'افق پلاس · خرید هوشمند یعنی افق'}
+]});
+const NEWITEM={social:()=>({kind:'instagram',label:'',sub:KINDS.instagram[1],value:''}),branches:()=>({name:'',status:'',address:'',hours:'',phone:'',map:'',img:''}),offers:()=>({badge:'',title:'',text:'',img:'',link:'',linkText:'مشاهده'})};
+const NEWSEC={
+ social:()=>({type:'social',title:'راه‌های ارتباطی',sub:'',layout:'tiles',bg:'none',items:[NEWITEM.social()]}),
+ branches:()=>({type:'branches',title:'شعب',sub:'',bg:'none',note:'',items:[NEWITEM.branches()]}),
+ offers:()=>({type:'offers',title:'تخفیف‌ها و پیشنهادهای ویژه',sub:'',bg:'none',items:[NEWITEM.offers()]}),
+ text:()=>({type:'text',title:'درباره ما',sub:'',bg:'none',body:''}),
+ form:()=>({type:'form',title:'ارتباط با مدیریت',sub:'',bg:'none',topics:'پیشنهاد\nانتقاد یا شکایت\nسایر موارد',btn:'ارسال پیام',note:'',mode:'channel',kind:'whatsapp',target:''}),
+ hero:()=>({type:'hero',logo:'افق',logoImg:'',brand:'',slogan:'',intro:'',cta:'',ctaTo:'',bgImg:''}),
+ footer:()=>({type:'footer',text:''})
+};
+
+function norm(c){
+ c=(c&&typeof c==='object')?c:{};const d=DEF();
+ let secs=Array.isArray(c.sections)?c.sections:d.sections;
+ secs=secs.filter(s=>s&&typeof s==='object'&&TYPES[s.type]).slice(0,40).map(s=>{
+  const o=Object.assign({},s);
+  o.id=str(o.id).replace(/\W/g,'')||rid();o.enabled=o.enabled!==false;
+  if(['social','branches','offers'].includes(o.type))o.items=(Array.isArray(o.items)?o.items:[]).filter(x=>x&&typeof x==='object').slice(0,60);
+  return o});
+ const seen={};secs.forEach(s=>{while(seen[s.id])s.id=rid();seen[s.id]=1});
+ return {v:2,pageTitle:str(c.pageTitle||d.pageTitle),theme:Object.assign({},d.theme,(c.theme&&typeof c.theme==='object')?c.theme:{}),sections:secs};
+}
+function parseVal(v){if(v&&typeof v==='object')return v;try{return JSON.parse(v)}catch(e){return null}}
+
+/* ---------- لینک‌های امن ---------- */
+const imgOk=u=>{u=str(u).trim();return /^(https?:\/\/|data:image\/(jpeg|png|webp);base64,)/i.test(u)||/^[\w\-./]+\.(png|jpe?g|webp|gif|svg)$/i.test(u)};
+const linkOk=u=>/^(https?:\/\/|tel:|mailto:|sms:)/i.test(str(u).trim());
+const linkUrl=u=>{u=str(u).trim();return /^https?:\/\//i.test(u)?u:''};
+const intl=p=>{const d=normPhone(p);return d.charAt(0)==='0'?'98'+d.slice(1):d};
+function hrefOf(kind,v){
+ v=str(v).trim();if(!v)return '';
+ if(/^https?:\/\//i.test(v))return v;
+ if((kind==='website'||kind==='other')&&/^[a-z][a-z0-9+.\-]*:/i.test(v)&&!/^(tel|mailto):/i.test(v))return '';
+ const h=encodeURIComponent(v.replace(/^@/,'').replace(/\s/g,''));
+ switch(kind){
+  case 'instagram':return 'https://instagram.com/'+h;
+  case 'telegram':return 'https://t.me/'+h;
+  case 'bale':return 'https://ble.ir/'+h;
+  case 'eitaa':return 'https://eitaa.com/'+h;
+  case 'rubika':return 'https://rubika.ir/'+h;
+  case 'whatsapp':return 'https://wa.me/'+intl(v);
+  case 'phone':return /^tel:/i.test(v)?v:'tel:+'+intl(v);
+  case 'email':return /^mailto:/i.test(v)?v:'mailto:'+v;
+  case 'website':return 'https://'+v.replace(/^\/+/,'');
+  default:return /^(tel:|mailto:)/i.test(v)?v:'https://'+v.replace(/^\/+/,'');
+ }
+}
+const tgt=h=>/^https?:/i.test(h)?' target="_blank" rel="noopener noreferrer"':'';
+
+/* ---------- نمایش صفحه ---------- */
+const head=s=>s.title?`<div class="sec-head"><h2>${esc(s.title)}</h2>${s.sub?`<span class="hint">${esc(s.sub)}</span>`:''}</div>`:'';
+const emptyHint=(s,t)=>`${head(s)}<p class="note">${esc(t)} — در نمای مشتری این بخش نمایش داده نمی‌شود.</p>`;
+const R={
+ hero(s,prev,cfg){
+  const bg=imgOk(s.bgImg)?`<img class="hbg" src="${esc(s.bgImg)}" alt="">`:'';
+  const lg=imgOk(s.logoImg)?`<img src="${esc(s.logoImg)}" alt="">`:esc(s.logo||'');
+  let cta='';
+  if(s.cta&&s.ctaTo){const t=cfg.sections.find(x=>x.id===s.ctaTo&&x.enabled!==false);if(t)cta=`<button class="cta" type="button" onclick="SHOP.go('${t.id}')">${esc(s.cta)}</button>`}
+  return `<div class="hero">${bg}<div class="brand"><div class="logo">${lg}</div><div><h1>${esc(s.brand)}</h1>${s.slogan?`<p class="tagl">${esc(s.slogan)}</p>`:''}</div></div>${s.intro?`<p class="intro">${esc(s.intro)}</p>`:''}${cta}</div>`;
+ },
+ social(s,prev){
+  const L=(s.items||[]).map(it=>{const k=KINDS[it.kind]?it.kind:'other';return {k,label:it.label||KINDS[k][0],sub:str(it.sub),href:hrefOf(k,it.value)}}).filter(x=>x.href&&linkOk(x.href));
+  if(!L.length)return prev?emptyHint(s,'هنوز هیچ لینکی وارد نشده'):'';
+  let body;
+  if(s.layout==='icons')body=`<div class="lay-i">${L.map(x=>`<a class="icn" href="${esc(x.href)}"${tgt(x.href)}><span class="ico">${ico(x.k)}</span>${esc(x.label)}</a>`).join('')}</div>`;
+  else if(s.layout==='buttons')body=L.map(x=>`<a class="btnl" href="${esc(x.href)}"${tgt(x.href)}><span class="ico">${ico(x.k)}</span>${esc(x.label)}</a>`).join('');
+  else body=`<div class="grid">${L.map(x=>`<a class="tile" href="${esc(x.href)}"${tgt(x.href)}><span class="ico">${ico(x.k)}</span><span><b>${esc(x.label)}</b>${x.sub?`<small>${esc(x.sub)}</small>`:''}</span></a>`).join('')}</div>`;
+  return head(s)+body;
+ },
+ branches(s,prev){
+  const L=(s.items||[]).filter(b=>str(b.name).trim());
+  if(!L.length)return prev?emptyHint(s,'هنوز شعبه‌ای وارد نشده'):'';
+  return head(s)+L.map(b=>{
+   const map=linkUrl(b.map),tel=str(b.phone).trim()?hrefOf('phone',b.phone):'';
+   const acts=(map?`<a class="action primary" href="${esc(map)}" target="_blank" rel="noopener noreferrer">مسیریابی</a>`:'')+(tel&&linkOk(tel)?`<a class="action" href="${esc(tel)}">تماس با شعبه</a>`:'');
+   return `<article class="branch">${imgOk(b.img)?`<img class="ci" src="${esc(b.img)}" alt="" loading="lazy">`:''}<div class="bd"><div class="branch-top"><h3>${esc(b.name)}</h3>${b.status?`<span class="status">${esc(b.status)}</span>`:''}</div>${b.address?`<p>${esc(b.address)}</p>`:''}${b.hours?`<p>🕒 ${esc(b.hours)}</p>`:''}${acts?`<div class="actions">${acts}</div>`:''}</div></article>`;
+  }).join('')+(s.note?`<p class="note">${esc(s.note)}</p>`:'');
+ },
+ offers(s,prev){
+  const L=(s.items||[]).filter(o=>str(o.title).trim());
+  if(!L.length)return prev?emptyHint(s,'هنوز پیشنهادی وارد نشده'):'';
+  return head(s)+L.map(o=>{
+   const lk=linkUrl(o.link);
+   return `<article class="offer">${imgOk(o.img)?`<img class="ci" src="${esc(o.img)}" alt="" loading="lazy">`:''}<div class="bd">${o.badge?`<span class="badge">${esc(o.badge)}</span>`:''}<h3>${esc(o.title)}</h3>${o.text?`<p>${esc(o.text)}</p>`:''}${lk?`<div class="actions"><a class="action primary" href="${esc(lk)}" target="_blank" rel="noopener noreferrer">${esc(o.linkText||'مشاهده')}</a></div>`:''}</div></article>`;
+  }).join('');
+ },
+ text(s,prev){
+  if(!str(s.body).trim())return prev?emptyHint(s,'متنی وارد نشده'):'';
+  return head(s)+`<div class="txt">${esc(s.body)}</div>`;
+ },
+ form(s,prev){
+  if(!(s.mode==='inbox'||str(s.target).trim()))return prev?emptyHint(s,'گیرنده پیام تنظیم نشده'):'';
+  const tp=str(s.topics).split('\n').map(x=>x.trim()).filter(Boolean),id=s.id,P=prev?1:0;
+  return head(s)+`<form class="message" id="sf-${id}" novalidate onsubmit="SHOP.send('${id}',${P});return false">
+   <div class="hp" aria-hidden="true"><input id="sf-${id}-h" tabindex="-1" autocomplete="off"></div>
+   <label for="sf-${id}-n">نام و نام خانوادگی</label><input id="sf-${id}-n" autocomplete="name" maxlength="80" placeholder="نام شما">
+   <label for="sf-${id}-p">شماره موبایل</label><input id="sf-${id}-p" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="09xxxxxxxxx">
+   ${tp.length?`<label for="sf-${id}-t">موضوع پیام</label><select id="sf-${id}-t">${tp.map(x=>`<option>${esc(x)}</option>`).join('')}</select>`:''}
+   <label for="sf-${id}-m">متن پیام</label><textarea id="sf-${id}-m" maxlength="1500" placeholder="پیام خود را بنویسید..."></textarea>
+   <button class="submit" type="submit">${esc(s.btn||'ارسال پیام')}</button>
+   <div class="ferr" id="sf-${id}-e" role="alert"></div>${s.note?`<p class="note">${esc(s.note)}</p>`:''}</form>`;
+ },
+ footer(s){return s.text?`<footer class="ft">${esc(s.text)}</footer>`:''}
+};
+function pageHtml(cfg,prev){
+ const t=cfg.theme||{};
+ const st=`--sp:${hex(t.primary)||'#b91c2c'};--sa:${hex(t.accent)||'#e11d48'};--sbg:${hex(t.bg)||'#f5f6f8'}`;
+ const body=cfg.sections.filter(s=>s.enabled!==false).map(s=>{
+  const f=R[s.type];if(!f)return '';const h=f(s,prev,cfg);if(!h)return '';
+  const bg=BGS.some(x=>x[0]===s.bg)&&s.bg!=='none'?' bgp-'+s.bg:'';
+  return `<div class="sec t-${s.type}${bg}${s.hm?' hm':''}${s.hd?' hd':''}" id="shop-${s.id}">${h}</div>`;
+ }).join('');
+ return `<div class="shop" style="${st}"><div class="wrap">${body}</div></div>`;
+}
+function go(id){const e=document.getElementById('shop-'+id);if(e&&e.scrollIntoView)e.scrollIntoView({behavior:'smooth',block:'start'})}
+
+/* ---------- بارگذاری نسخه منتشرشده برای مشتری ---------- */
+let CUR=null,ST='idle';
+async function loadPublic(){
+ ST='loading';
+ try{
+  const r=await sb('/rest/v1/settings?select=key,value&key=eq.'+KL);
+  const row=(r||[])[0],c=row?parseVal(row.value):null;
+  CUR=norm(c||DEF());if(c)lsSet(CK,ser(CUR));ST='done';
+ }catch(e){
+  const c=parseVal(lsGet(CK));
+  if(c){CUR=norm(c);ST='done'}else ST='fail';
+ }
+ if(CUR&&CUR.pageTitle)document.title=CUR.pageTitle;
+ render();
+}
+function view(){
+ if(ST==='idle')loadPublic();
+ if(ST==='fail')return `<div class="shop"><div class="wrap"><div class="message" style="text-align:center"><p>بارگذاری صفحه ممکن نشد. اتصال اینترنت را بررسی کنید.</p><button class="submit" onclick="SHOP.retryPub()">تلاش دوباره</button></div></div></div>`;
+ if(!CUR)return '<div class="shop"><div class="wrap"><p class="note" style="text-align:center">در حال بارگذاری…</p></div></div>';
+ return pageHtml(CUR,false);
+}
+function retryPub(){ST='idle';render()}
+
+/* ---------- ارسال پیام مشتری ---------- */
+function channelGo(s,text){
+ const kind=s.kind||'whatsapp',t=str(s.target).trim();if(!t)return false;
+ const enc=encodeURIComponent(text);let href,copied=false;
+ if(kind==='whatsapp')href='https://wa.me/'+intl(t)+'?text='+enc;
+ else if(kind==='sms')href='sms:+'+intl(t)+'?body='+enc;
+ else if(kind==='email')href='mailto:'+t+'?subject='+encodeURIComponent('پیام از صفحه مشتریان افق پلاس')+'&body='+enc;
+ else{copyText(text);copied=true;href=hrefOf(kind,t)}
+ if(!linkOk(href))return false;
+ if(/^https?:/i.test(href)){const w=window.open(href,'_blank');if(w){try{w.opener=null}catch(e){}}else location.href=href}else location.href=href;
+ return copied?'copied':true;
+}
+async function send(id,prev){
+ if(prev){toast('در پیش‌نمایش پیام ارسال نمی‌شود');return}
+ const s=CUR&&CUR.sections.find(x=>x.id===id);if(!s)return;
+ const g=k=>{const e=document.getElementById('sf-'+id+'-'+k);return e?e.value:''};
+ const er=document.getElementById('sf-'+id+'-e'),fail=t=>{er.className='ferr';er.textContent=t};
+ if(g('h'))return;
+ const name=g('n').trim(),phone=normPhone(g('p')),topic=g('t').trim(),msg=g('m').trim();
+ if(name.length<2)return fail('نام و نام خانوادگی را وارد کنید.');
+ if(!/^09\d{9}$/.test(phone))return fail('شماره موبایل معتبر نیست (مثال: ۰۹۱۲۳۴۵۶۷۸۹).');
+ if(msg.length<5)return fail('متن پیام را کامل‌تر بنویسید.');
+ const last=+(lsGet('shop_last')||0);
+ if(Date.now()-last<20000)return fail('لطفاً چند ثانیه بعد دوباره تلاش کنید.');
+ const full=(topic?'موضوع: '+topic+'\n':'')+msg;
+ const thanks=()=>{lsSet('shop_last',String(Date.now()));const f=document.getElementById('sf-'+id);if(f)f.innerHTML='<div class="thanks"><div class="tick">✓</div><b>پیام شما ثبت شد.</b><p class="note">از ارتباط شما سپاسگزاریم.</p></div>'};
+ const btn=document.querySelector('#sf-'+id+' .submit');if(btn)btn.disabled=true;
+ try{
+  if(s.mode==='inbox'){
+   try{await sb('/rest/v1/shop_messages',{method:'POST',body:{name,phone,message:full},prefer:'return=minimal'});thanks();return}
+   catch(e){if(!str(s.target).trim())throw e}
+  }
+  const text='نام: '+name+'\nموبایل: '+phone+'\n'+full;
+  const r=channelGo(s,text);
+  if(!r)return fail('ارسال پیام در دسترس نیست. لطفاً از راه‌های ارتباطی بالا استفاده کنید.');
+  lsSet('shop_last',String(Date.now()));
+  er.className='ferr ok';
+  er.textContent=r==='copied'?'متن پیام کپی شد؛ در پیام‌رسان باز‌شده paste کرده و ارسال کنید.':'پیام آماده شد؛ در برنامه باز‌شده دکمه ارسال را بزنید.';
+ }catch(e){fail((e&&e.net)?'ارتباط با سرور برقرار نشد. اتصال اینترنت را بررسی کنید.':'ارسال پیام ناموفق بود. بعداً دوباره تلاش کنید.')}
+ finally{if(btn)btn.disabled=false}
+}
+
+/* =============================== پنل مدیر =============================== */
+const A={loaded:false,loading:false,D:null,live:null,saved:'',liveSer:'null',open:{},busy:false,err:'',dev:'m',msgs:null,msgLoading:false,msgErr:'',msgMissing:false};
+const SQL=`-- یک‌بار در Supabase ← SQL Editor اجرا شود (فقط برای «صندوق پیام داخلی»)
+create table if not exists public.shop_messages(
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (char_length(name) between 2 and 80),
+  phone text not null check (char_length(phone) between 10 and 15),
+  message text not null check (char_length(message) between 3 and 1700),
+  created_at timestamptz not null default now());
+alter table public.shop_messages enable row level security;
+create policy "shop msg insert" on public.shop_messages for insert to anon, authenticated with check (true);
+create policy "shop msg read" on public.shop_messages for select to authenticated using (true);
+create policy "shop msg delete" on public.shop_messages for delete to authenticated using (true);
+grant insert on public.shop_messages to anon, authenticated;
+grant select, delete on public.shop_messages to authenticated;`;
+const errMsg=e=>(e&&e.net)?'ارتباط با سرور برقرار نشد.':(e&&e.status===401)?'نشست منقضی شده؛ دوباره وارد شوید.':(e&&e.status===403)?'اجازه ذخیره ندارید (قوانین دسترسی Supabase روی جدول settings).':'خطا: '+((e&&e.message)||'');
+const up=(key,val)=>sb('/rest/v1/settings?on_conflict=key',{method:'POST',auth:true,body:{key,value:val},prefer:'resolution=merge-duplicates,return=minimal'});
+const find=id=>A.D.sections.find(s=>s.id===id);
+const pageLink=()=>location.origin+location.pathname.replace(/index\.html$/,'')+'?shop';
+const statHtml=()=>{
+ if(ser(A.D)!==A.saved)return '<span class="sstat warn">تغییرات ذخیره‌نشده</span>';
+ if(A.liveSer==='null')return '<span class="sstat warn">هنوز منتشر نشده (مشتری نسخه پیش‌فرض را می‌بیند)</span>';
+ if(A.saved!==A.liveSer)return '<span class="sstat warn">پیش‌نویس ذخیره شده ولی منتشر نشده</span>';
+ return '<span class="sstat ok">منتشرشده و به‌روز ✓</span>';
+};
+function touch(){const e=document.getElementById('shopStat');if(e)e.innerHTML=statHtml()}
+
+async function adminLoad(){
+ A.loading=true;A.err='';
+ try{
+  const r=await sb('/rest/v1/settings?select=key,value&key=in.('+KD+','+KL+')',{auth:true});
+  const m={};(r||[]).forEach(x=>m[x.key]=parseVal(x.value));
+  A.live=m[KL]?norm(m[KL]):null;A.liveSer=ser(A.live);
+  A.D=norm(m[KD]||m[KL]||DEF());A.saved=ser(A.D);A.loaded=true;
+ }catch(e){A.err=errMsg(e)}
+ A.loading=false;render();
+}
+async function save(){
+ A.busy=true;A.err='';render();
+ try{const v=ser(A.D);await up(KD,v);A.saved=v;toast('پیش‌نویس ذخیره شد')}catch(e){A.err=errMsg(e)}
+ A.busy=false;render();
+}
+async function publish(){
+ const v=ser(A.D);
+ if(v.length>900000){A.err='حجم صفحه زیاد است؛ تصاویر را کم یا کوچک‌تر کنید (به‌جای بارگذاری، لینک تصویر بدهید).';render();return}
+ A.busy=true;A.err='';render();
+ try{await up(KD,v);await up(KL,v);A.saved=v;A.live=norm(clone(A.D));A.liveSer=ser(A.live);toast('منتشر شد ✓')}catch(e){A.err=errMsg(e)}
+ A.busy=false;render();
+}
+function revert(){
+ if(!confirm('همه تغییراتِ منتشرنشده کنار گذاشته شود و به آخرین نسخه منتشرشده برگردد؟'))return;
+ A.D=A.live?norm(clone(A.live)):DEF();render();
+}
+function retry(){A.err='';A.loaded=false;render()}
+
+/* ---------- ویرایش ---------- */
+function at(id,arr,i,k,v,rr){
+ const s=find(id);if(!s)return;
+ const o=arr?(s[arr]||[])[i]:s;if(!o)return;
+ o[k]=v;if(rr)render();else touch();
+}
+function theme(k,v){A.D.theme[k]=v;touch()}
+function pageTitle(v){A.D.pageTitle=v;touch()}
+function tog(id,v){const s=find(id);if(s){s.enabled=!!v;render()}}
+function mv(id,d){const a=A.D.sections,i=a.findIndex(s=>s.id===id),j=i+d;if(i<0||j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];render()}
+function del(id){const s=find(id);if(!s||!confirm('این بخش حذف شود؟ (برای مخفی‌کردن موقت، «نمایش» را خاموش کنید)'))return;A.D.sections=A.D.sections.filter(x=>x.id!==id);render()}
+function openS(id){A.open[id]=!A.open[id];render()}
+function add(){
+ const sel=document.getElementById('shopNew');const t=sel&&sel.value;if(!NEWSEC[t])return;
+ const s=Object.assign({id:rid(),enabled:true},NEWSEC[t]());
+ if(t==='footer')A.D.sections.push(s);else{const fi=A.D.sections.findIndex(x=>x.type==='footer');if(fi>=0)A.D.sections.splice(fi,0,s);else A.D.sections.push(s)}
+ A.open[s.id]=true;render();
+}
+function iadd(id,arr){const s=find(id);if(!s)return;const t=s.type;s[arr]=s[arr]||[];s[arr].push(NEWITEM[t]());render()}
+function idel(id,arr,i){const s=find(id);if(!s||!confirm('این مورد حذف شود؟'))return;s[arr].splice(i,1);render()}
+function imv(id,arr,i,d){const s=find(id);if(!s)return;const a=s[arr],j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];render()}
+function pick(inp,id,arr,i,k){
+ const f=inp.files&&inp.files[0];if(!f)return;
+ const rd=new FileReader();
+ rd.onload=()=>{const im=new Image();
+  im.onerror=()=>toast('این فایل تصویر معتبر نیست');
+  im.onload=()=>{
+   let out=null;
+   for(const W of [1200,900,700,500]){
+    const sc=Math.min(1,W/im.width),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*sc));c.height=Math.max(1,Math.round(im.height*sc));
+    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
+    for(const q of [.82,.7,.55]){const d=c.toDataURL('image/jpeg',q);if(d.length<=150000){out=d;break}}
+    if(out)break;
+   }
+   if(!out){toast('تصویر خیلی بزرگ است؛ تصویر کوچک‌تری انتخاب کنید یا لینک بدهید');return}
+   at(id,arr,i,k,out,1);toast('تصویر اضافه شد');
+  };im.src=rd.result};
+ rd.readAsDataURL(f);
+}
+function dev(d){A.dev=d;render()}
+function copyLink(){copyText(pageLink())}
+function copySql(){copyText(SQL)}
+
+/* ---------- فیلدها ---------- */
+const F=(id,k,label,val,o)=>{o=o||{};const h=`oninput="SHOP.at('${id}','',0,'${k}',this.value)"`;
+ return `<label>${label}</label>`+(o.ta?`<textarea rows="${o.ta}" ${h}>${esc(val)}</textarea>`:`<input ${o.ltr?'dir="ltr" style="text-align:left" ':''}value="${esc(val)}" ${h}${o.ph?` placeholder="${esc(o.ph)}"`:''}>`)};
+const FI=(id,arr,i,k,label,val,o)=>{o=o||{};const h=`oninput="SHOP.at('${id}','${arr}',${i},'${k}',this.value)"`;
+ return `<label>${label}</label>`+(o.ta?`<textarea rows="${o.ta}" ${h}>${esc(val)}</textarea>`:`<input ${o.ltr?'dir="ltr" style="text-align:left" ':''}value="${esc(val)}" ${h}${o.ph?` placeholder="${esc(o.ph)}"`:''}>`)};
+const SEL=(h,val,opts)=>`<select onchange="${h}">${opts.map(o=>`<option value="${esc(o[0])}"${o[0]===val?' selected':''}>${esc(o[1])}</option>`).join('')}</select>`;
+const IMG=(id,arr,i,k,label,val)=>{
+ val=str(val);const a=`'${id}','${arr}',${i},'${k}'`;
+ return `<label>${label}</label>`+(/^data:/.test(val)
+  ?`<div class="srow"><img class="thumb" src="${esc(val)}" alt=""><button class="btn ghost small" type="button" onclick="SHOP.at(${a},'',1)">حذف تصویر</button></div>`
+  :`<input dir="ltr" style="text-align:left" value="${esc(val)}" placeholder="لینک تصویر (https://…) یا انتخاب فایل از پایین" oninput="SHOP.at(${a},this.value)">`)
+  +`<input type="file" accept="image/*" style="margin-top:6px" onchange="SHOP.pick(this,'${id}','${arr}',${i},'${k}')">`;
+};
+const ihead=(id,arr,i,n)=>`<div class="srow"><b>#${i+1}</b><span class="grow"></span>
+ <button class="btn ghost small" type="button" ${i?'':'disabled'} onclick="SHOP.imv('${id}','${arr}',${i},-1)">▲</button>
+ <button class="btn ghost small" type="button" ${i<n-1?'':'disabled'} onclick="SHOP.imv('${id}','${arr}',${i},1)">▼</button>
+ <button class="btn ghost small danger" type="button" onclick="SHOP.idel('${id}','${arr}',${i})">حذف</button></div>`;
+const TH=s=>F(s.id,'title','عنوان بخش',s.title)+F(s.id,'sub','متن کوچک کنار عنوان (اختیاری)',s.sub);
+
+const ED={
+ hero:s=>F(s.id,'brand','نام برند',s.brand)+F(s.id,'slogan','شعار زیر نام',s.slogan)
+  +F(s.id,'logo','متن لوگو (مثلاً: افق)',s.logo)+IMG(s.id,'',0,'logoImg','تصویر لوگو (اختیاری؛ جایگزین متن لوگو)',s.logoImg)
+  +F(s.id,'intro','متن معرفی',s.intro,{ta:4})+IMG(s.id,'',0,'bgImg','تصویر پس‌زمینه سربرگ (اختیاری)',s.bgImg)
+  +F(s.id,'cta','متن دکمه (اختیاری)',s.cta)+`<label>دکمه به کدام بخش برود؟</label>`
+  +SEL(`SHOP.at('${s.id}','',0,'ctaTo',this.value)`,s.ctaTo||'',[['','— (بدون دکمه)']].concat(A.D.sections.filter(x=>x.type!=='hero'&&x.type!=='footer').map(x=>[x.id,x.title||TYPES[x.type]]))),
+ social:s=>TH(s)+`<label>مدل نمایش</label>`+SEL(`SHOP.at('${s.id}','',0,'layout',this.value)`,s.layout||'tiles',[['tiles','کارت‌های دوستونه (پیش‌فرض)'],['icons','آیکون‌های گرد'],['buttons','دکمه‌های بزرگ']])
+  +s.items.map((it,i)=>`<div class="trow">${ihead(s.id,'items',i,s.items.length)}
+   <label>نوع</label>${SEL(`SHOP.at('${s.id}','items',${i},'kind',this.value,1)`,it.kind,Object.keys(KINDS).map(k=>[k,KINDS[k][0]]))}
+   ${FI(s.id,'items',i,'value','شناسه، شماره یا لینک (خالی = نمایش داده نمی‌شود)',it.value,{ltr:1,ph:PH[it.kind]||''})}
+   ${FI(s.id,'items',i,'label','عنوان نمایشی (اختیاری)',it.label)}${FI(s.id,'items',i,'sub','توضیح کوچک',it.sub)}</div>`).join('')
+  +`<button class="btn ghost small" type="button" onclick="SHOP.iadd('${s.id}','items')">+ افزودن لینک</button>`,
+ branches:s=>TH(s)+s.items.map((b,i)=>`<div class="trow">${ihead(s.id,'items',i,s.items.length)}
+   ${FI(s.id,'items',i,'name','نام شعبه (خالی = نمایش داده نمی‌شود)',b.name)}${FI(s.id,'items',i,'status','برچسب (مثلاً: شعبه فعال)',b.status)}
+   ${FI(s.id,'items',i,'address','آدرس',b.address,{ta:3})}${FI(s.id,'items',i,'hours','ساعت کاری',b.hours)}
+   ${FI(s.id,'items',i,'phone','شماره تماس شعبه',b.phone,{ltr:1})}${FI(s.id,'items',i,'map','لینک نقشه / مسیریابی (نشان، بلد، گوگل‌مپ…)',b.map,{ltr:1,ph:'https://…'})}
+   ${IMG(s.id,'items',i,'img','تصویر شعبه (اختیاری)',b.img)}</div>`).join('')
+  +`<button class="btn ghost small" type="button" onclick="SHOP.iadd('${s.id}','items')">+ افزودن شعبه</button>`+F(s.id,'note','یادداشت زیر شعب (اختیاری)',s.note),
+ offers:s=>TH(s)+s.items.map((o,i)=>`<div class="trow">${ihead(s.id,'items',i,s.items.length)}
+   ${FI(s.id,'items',i,'badge','برچسب (مثلاً: ویژه)',o.badge)}${FI(s.id,'items',i,'title','عنوان (خالی = نمایش داده نمی‌شود)',o.title)}
+   ${FI(s.id,'items',i,'text','توضیح',o.text,{ta:3})}${IMG(s.id,'items',i,'img','تصویر (اختیاری)',o.img)}
+   ${FI(s.id,'items',i,'link','لینک (اختیاری)',o.link,{ltr:1,ph:'https://…'})}${FI(s.id,'items',i,'linkText','متن دکمه لینک',o.linkText)}</div>`).join('')
+  +`<button class="btn ghost small" type="button" onclick="SHOP.iadd('${s.id}','items')">+ افزودن پیشنهاد</button>`,
+ text:s=>TH(s)+F(s.id,'body','متن',s.body,{ta:7}),
+ form:s=>TH(s)+F(s.id,'topics','موضوع‌های قابل انتخاب (هر موضوع در یک خط؛ خالی = بدون انتخاب موضوع)',s.topics,{ta:6})
+  +F(s.id,'btn','متن دکمه',s.btn)+F(s.id,'note','یادداشت زیر فرم (اختیاری)',s.note)
+  +`<label>پیام مشتری چگونه به شما برسد؟</label>`+SEL(`SHOP.at('${s.id}','',0,'mode',this.value,1)`,s.mode||'channel',[['channel','باز شدن پیام‌رسان (بدون نیاز به دیتابیس)'],['inbox','صندوق پیام داخلی (نیازمند جدول، تب «پیام‌های مشتریان»)']])
+  +`<label>${s.mode==='inbox'?'پیام‌رسان جایگزین (اگر صندوق در دسترس نبود)':'پیام‌رسان گیرنده'}</label>`+SEL(`SHOP.at('${s.id}','',0,'kind',this.value)`,s.kind||'whatsapp',[['whatsapp','واتساپ'],['sms','پیامک'],['email','ایمیل'],['bale','بله'],['eitaa','ایتا'],['telegram','تلگرام']])
+  +F(s.id,'target','شماره یا آیدی یا ایمیل گیرنده',s.target,{ltr:1,ph:'مثلاً 09121234567'})
+  +`<p class="muted">واتساپ، پیامک و ایمیل با متن آماده باز می‌شوند. در بله، ایتا و تلگرام متن کپی می‌شود و مشتری باید paste کند.</p>`,
+ footer:s=>F(s.id,'text','متن پایین صفحه',s.text)
+};
+const common=s=>(s.type==='hero'||s.type==='footer')?'':`<label>پس‌زمینه بخش</label>${SEL(`SHOP.at('${s.id}','',0,'bg',this.value)`,s.bg||'none',BGS)}
+ <label class="chk"><input type="checkbox" ${s.hm?'checked':''} onchange="SHOP.at('${s.id}','',0,'hm',this.checked)"> در موبایل نمایش داده نشود</label>
+ <label class="chk"><input type="checkbox" ${s.hd?'checked':''} onchange="SHOP.at('${s.id}','',0,'hd',this.checked)"> در کامپیوتر نمایش داده نشود</label>`;
+
+function secCard(s,i,n){
+ const o=A.open[s.id];
+ const nm=s.title||s.brand||s.text||TYPES[s.type];
+ return `<div class="card sadm ${s.enabled?'':'off'}">
+  <div class="srow"><span class="sico">${TICON[s.type]}</span><div class="grow"><b>${esc(nm)}</b><div class="muted" style="font-size:12px">${TYPES[s.type]}${s.enabled?'':' · مخفی'}</div></div>
+   <label class="chk" style="margin:0"><input type="checkbox" ${s.enabled?'checked':''} onchange="SHOP.tog('${s.id}',this.checked)"> نمایش</label></div>
+  <div class="srow" style="margin-top:8px">
+   <button class="btn ghost small" type="button" ${i?'':'disabled'} onclick="SHOP.mv('${s.id}',-1)">▲ بالا</button>
+   <button class="btn ghost small" type="button" ${i<n-1?'':'disabled'} onclick="SHOP.mv('${s.id}',1)">▼ پایین</button>
+   <button class="btn ghost small" type="button" onclick="SHOP.openS('${s.id}')">${o?'بستن':'✎ ویرایش'}</button>
+   <span class="grow"></span><button class="btn ghost small danger" type="button" onclick="SHOP.del('${s.id}')">حذف</button></div>
+  ${o?`<div class="sbody">${ED[s.type](s)}${common(s)}</div>`:''}</div>`;
+}
+const acts=()=>`<div class="srow" style="margin:6px 0 14px"><button class="btn ghost" ${A.busy?'disabled':''} onclick="SHOP.save()">ذخیره پیش‌نویس</button><button class="btn" ${A.busy?'disabled':''} onclick="SHOP.publish()">${A.busy?'لطفاً صبر کنید…':'انتشار برای مشتری'}</button><button class="btn ghost danger small" ${A.busy?'disabled':''} onclick="SHOP.revert()">لغو تغییرات</button></div>`;
+const errBox=()=>A.err?`<div class="err" role="alert">${esc(A.err)}</div>`:'';
+
+function topCard(){
+ return `<div class="card sadm"><h3>صفحه عمومی مشتریان</h3>
+  <p class="muted">این لینک را برای مشتری بفرستید. مشتری فقط همین صفحه را می‌بیند و به بخش‌های مدیریت، ویزیتور و سفارش دسترسی ندارد.</p>
+  <div class="srow"><input readonly dir="ltr" style="text-align:left" value="${esc(pageLink())}" onfocus="this.select()" class="grow"><button class="btn small" type="button" onclick="SHOP.copyLink()">کپی لینک</button><a class="btn ghost small" href="${esc(pageLink())}" target="_blank" rel="noopener" style="text-decoration:none">باز کردن</a></div>
+  <p style="margin:10px 0 0"><span id="shopStat">${statHtml()}</span></p>${errBox()}</div>`;
+}
+function editView(){
+ const a=A.D.sections,CI=(k,l)=>`<div><label>${l}</label><input type="color" class="clr" value="${hex(A.D.theme[k])||'#000000'}" oninput="SHOP.theme('${k}',this.value)"></div>`;
+ return topCard()+acts()
+  +`<div class="card sadm"><h3>ظاهر کلی</h3><label>عنوان صفحه (نوار مرورگر)</label><input value="${esc(A.D.pageTitle)}" oninput="SHOP.pageTitle(this.value)">
+   <div class="row" style="margin-top:4px">${CI('primary','رنگ اصلی')}${CI('accent','رنگ تأکید')}${CI('bg','رنگ پس‌زمینه')}</div></div>`
+  +a.map((s,i)=>secCard(s,i,a.length)).join('')
+  +`<div class="card sadm"><h3>افزودن بخش جدید</h3><div class="srow"><div class="grow">${`<select id="shopNew">${Object.keys(TYPES).map(k=>`<option value="${k}">${TYPES[k]}</option>`).join('')}</select>`}</div><button class="btn" type="button" onclick="SHOP.add()">افزودن</button></div></div>`
+  +acts();
+}
+function previewView(){
+ return topCard()+`<div class="srow" style="margin-bottom:10px"><button class="chip ${A.dev==='m'?'on':''}" onclick="SHOP.dev('m')">📱 موبایل</button><button class="chip ${A.dev==='d'?'on':''}" onclick="SHOP.dev('d')">🖥️ کامپیوتر</button><span class="muted">پیش‌نمایش آخرین تغییرات (حتی ذخیره‌نشده)</span></div>`
+  +`<div class="pv ${A.dev==='m'?'pvM':'pvD'}">${pageHtml(A.D,true)}</div><div style="height:14px"></div>`+acts();
+}
+async function loadMsgs(){
+ A.msgLoading=true;A.msgErr='';A.msgMissing=false;
+ try{A.msgs=await sb('/rest/v1/shop_messages?select=*&order=created_at.desc&limit=200',{auth:true})||[]}
+ catch(e){A.msgs=[];if(e&&(e.status===404||/shop_messages|schema cache/i.test(str(e.message))))A.msgMissing=true;else A.msgErr=errMsg(e)}
+ A.msgLoading=false;render();
+}
+async function delMsg(id){
+ if(!confirm('این پیام حذف شود؟'))return;
+ try{await sb('/rest/v1/shop_messages?id=eq.'+encodeURIComponent(id),{method:'DELETE',auth:true,prefer:'return=minimal'});A.msgs=(A.msgs||[]).filter(m=>m.id!==id);render()}
+ catch(e){toast(errMsg(e))}
+}
+function reloadMsgs(){A.msgs=null;render()}
+function msgView(){
+ if(A.msgs===null&&!A.msgLoading)loadMsgs();
+ const sqlBox=`<details style="margin-top:10px"><summary>اسکریپت SQL صندوق پیام</summary><pre>${esc(SQL)}</pre><button class="btn ghost small" type="button" onclick="SHOP.copySql()">کپی اسکریپت</button></details>`;
+ if(A.msgs===null)return '<p class="muted">در حال بارگذاری…</p>';
+ if(A.msgMissing)return `<div class="card sadm"><h3>صندوق پیام فعال نیست</h3><p class="muted">این بخش فقط وقتی لازم است که در فرم، حالت «صندوق پیام داخلی» را انتخاب کرده باشید. در حالت پیش‌فرض (باز شدن پیام‌رسان) پیام‌ها مستقیم به واتساپ/پیامک/ایمیل خودتان می‌رسد و به این جدول نیازی نیست. برای فعال‌کردن صندوق، اسکریپت زیر را یک‌بار در Supabase اجرا کنید.</p>${sqlBox}</div>`;
+ if(A.msgErr)return `<div class="card sadm"><p class="err">${esc(A.msgErr)}</p><button class="btn block" onclick="SHOP.reloadMsgs()">تلاش دوباره</button></div>`;
+ return `<div class="card sadm"><div class="srow"><h3 class="grow" style="margin:0">پیام‌های مشتریان (${faD(A.msgs.length)})</h3><button class="btn ghost small" onclick="SHOP.reloadMsgs()">🔄</button></div>
+  ${A.msgs.length?A.msgs.map(m=>`<div class="msg"><div class="srow"><b>${esc(m.name)}</b><a href="tel:${esc(str(m.phone).replace(/[^\d+]/g,''))}" dir="ltr">${esc(m.phone)}</a><span class="grow"></span><span class="muted">${esc(fmtDate(str(m.created_at).slice(0,10)))}</span></div><p>${esc(m.message)}</p><button class="btn ghost small danger" onclick="SHOP.delMsg('${esc(m.id)}')">حذف</button></div>`).join(''):'<p class="muted">هنوز پیامی نرسیده است.</p>'}${sqlBox}</div>`;
+}
+function admin(sub){
+ if(!A.loaded){
+  if(!A.loading&&!A.err)adminLoad();
+  return A.err?`<div class="card"><p class="err">${esc(A.err)}</p><button class="btn block" onclick="SHOP.retry()">تلاش دوباره</button></div>`:'<p class="muted">در حال بارگذاری…</p>';
+ }
+ return sub==='preview'?previewView():sub==='messages'?msgView():editView();
+}
+return {view,admin,retryPub,retry,send,go,at,theme,pageTitle,tog,mv,del,openS,add,iadd,idel,imv,pick,dev,copyLink,copySql,save,publish,revert,delMsg,reloadMsgs};
+})();
+
 render();
-loadCycle();
+if(ui.mode !== 'shop') loadCycle();
 ORD.boot();
 if('serviceWorker' in navigator && location.protocol.indexOf('http') === 0){ navigator.serviceWorker.register('sw.js').catch(function(){}); }
 </script>
