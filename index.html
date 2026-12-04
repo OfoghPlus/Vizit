@@ -422,7 +422,7 @@ const ENTRY = QS.has('punch') ? 'punch' : QS.has('order') ? 'order' : QS.has('co
 const STAFF_MAIL = '@orders.example.com';
 /* ---------- وضعیت رابط ---------- */
 let O = {avail:[], codes:{}, bookings:[], visitors:[], invites:[], loaded:false};
-let ui = {mode:(ENTRY === 'punch' ? 'punch' : (ENTRY === 'shop' || ENTRY === 'order' || ENTRY === 'company') ? ENTRY : 'visitor'), v:{step:'code'}, form:{}, edit:null, editB:null, editR:null, editTerms:false, lastInv:null, inv:{date:'', time:'', phone:'', name:'', hours:48}, q:'', gf:'', tab:'days', err:'', busy:false, loading:false, af:{date:todayStr(), from:'09:00', to:'12:00'}};
+let ui = {mode:(ENTRY === 'punch' ? 'punch' : ENTRY === 'panel' ? 'owner' : (ENTRY === 'shop' || ENTRY === 'order' || ENTRY === 'company') ? ENTRY : 'visitor'), v:{step:'code'}, form:{}, edit:null, editB:null, editR:null, editTerms:false, lastInv:null, inv:{date:'', time:'', phone:'', name:'', hours:48}, q:'', gf:'', tab:'days', err:'', busy:false, loading:false, af:{date:todayStr(), from:'09:00', to:'12:00'}};
 const errHtml = () => ui.err ? `<div class="err" role="alert">${esc(ui.err)}</div>` : '';
 if(ui.mode === 'punch') document.body.classList.add('punch');
 if(ui.mode === 'shop' || ui.mode === 'order' || ui.mode === 'company') document.body.classList.add('shopmode');
