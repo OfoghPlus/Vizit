@@ -1616,10 +1616,11 @@ const SEC={dash:['داشبورد',[['reports','گزارش‌ها'],['liquid','ن
  info:['اطلاعات',[['companies','شرکت‌ها'],['requests','درخواست‌ها'],['groups','گروه‌های کالایی']]],
  settings:['تنظیمات',[['users','کاربران'],['tools','تنظیمات ابزار']]],
  shop:['صفحه مشتری',[['edit','ویرایش صفحه'],['preview','پیش‌نمایش و انتشار'],['messages','پیام‌های مشتریان']]],
+ store:['فروشگاه آنلاین',[['admin','مدیریت فروشگاه']]],
  links:['لینک‌ها و دسترسی‌ها',[['all','همه لینک‌ها']]],
  acct:['حساب من',[['main','حساب من']]]};
 const secOk=k=>k==='catalog'?(has('catalog')||has('catalog_edit')):has(k);
-const allowed=()=>isMgr()?['dash','visitor','orders','finance','sales','catalog','hr','info','shop','links','settings']:['orders'].concat(['dash','finance','sales','catalog','hr','info'].filter(secOk),['acct']);
+const allowed=()=>isMgr()?['dash','visitor','orders','finance','sales','catalog','hr','info','store','shop','links','settings']:['orders','store'].concat(['dash','finance','sales','catalog','hr','info'].filter(secOk),['acct']);
 function shell(){
  const al=allowed();if(!al.includes(S.sec))S.sec=al.includes('orders')?'orders':al[0];
  const subs=SEC[S.sec][1];let sub=S.subs[S.sec]||subs[0][0];if(!subs.some(x=>x[0]===sub))sub=subs[0][0];S.subs[S.sec]=sub;
@@ -1630,6 +1631,7 @@ function body(sub){
  if(S.sec==='visitor')return ({days:daysTab,invites:invitesTab,bookings:bookingsTab}[sub])();
  if(S.sec==='shop')return SHOP.admin(sub);
  if(S.sec==='links')return viewLinks();
+ if(S.sec==='store')return storeFrame();
  if(S.sec==='settings'&&sub==='tools')return settingsTab()+wrap(viewTools()+exportCard()+backupCard(),'settings.tools');
  if(S.sec==='hr'){if(S.hrFailed)return wrap(`<div class="card"><p>${esc(S.hrFailed)}</p><p class="muted">اسکریپت پایگاه داده (supabase_schema.sql) را دوباره اجرا کنید تا جدول‌های حضور و حقوق ساخته شوند.</p><button class="btn block" onclick="ORD.refresh()">تلاش دوباره</button></div>`,'err');if(!S.hrLoaded){ensureHr();return '<p class="muted">در حال بارگذاری…</p>'}}
 
@@ -2634,12 +2636,12 @@ function bindBackups(){const b=$('#bkNow');if(b)b.onclick=async()=>{try{await sb
 /* ---------- ثبت ورود/خروج توسط خود پرسنل (لینک شخصی) ---------- */
 const genCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join('');
 let punchState=null,punchBusy=false;
-const punchCode=()=>(new URLSearchParams(location.search).get('punch')||'').trim().toLowerCase();
+let PCODE='';const punchCode=()=>((new URLSearchParams(location.search).get('punch')||'')||PCODE).trim().toLowerCase();
 async function punchCall(action){return sb('/rest/v1/rpc/hr_punch',{method:'POST',body:{p_code:punchCode(),p_action:action,p_day:fmtD(todayJ())}})}
 async function punchLoad(){punchBusy=true;try{punchState=await punchCall('status')}catch(e){punchState={error:'لینک نامعتبر است یا این فرد غیرفعال شده است.'}}punchBusy=false;render()}
 async function punchDo(action){if(punchBusy)return;punchBusy=true;render();
  try{punchState=await punchCall(action);punchState.msg=action==='in'?'ورود شما ثبت شد ✓':'خروج شما ثبت شد ✓'}catch(e){punchState=Object.assign(punchState||{},{error:'ثبت انجام نشد؛ اینترنت را بررسی کنید.'})}punchBusy=false;render()}
-function punchView(){
+function punchView0(){
  if(!punchState&&!punchBusy)punchLoad();
  const s=punchState;if(!s)return '<section class="card ord-root" data-v="login"><p class="muted">در حال بارگذاری…</p></section>';
  if(s.error&&!s.name)return `<section class="card ord-root" data-v="login"><h2>ثبت ورود و خروج</h2><p class="err">${esc(s.error)}</p></section>`;
@@ -3488,11 +3490,21 @@ function viewLinks(){
  const G=[['مشتریان',[['صفحه معرفی فروشگاه',B+'?shop'],['فروشگاه آنلاین',B+'store.html'],['پیگیری سفارش (داخل فروشگاه)',B+'store.html']]],
   ['ویزیتورها',[['ورود ویزیتور',B+'?visit'],['ثبت اطلاعات شرکت (QR)',B+'?company']]],
   ['مدیریت و مسئولین',[['ورود مدیر / مسئول سفارش',B+'?panel'],['مدیریت فروشگاه آنلاین (سفارش‌ها، کالا، اکسل، تصاویر)',B+'store-admin.html']]],
-  ['کارکنان',[['حضور و غیاب',B+'?punch=']]]];
+  ['کارکنان',[['حضور و غیاب (همه با یک لینک؛ هر نفر رمز شخصی خودش را می‌زند)',B+'?punch']]]];
  return '<div class="card"><h2>لینک‌ها و دسترسی‌ها</h2><p class="muted">هر لینک را کپی کنید و برای گروه مربوط بفرستید.</p></div>'+G.map(g=>`<div class="card"><h3>${esc(g[0])}</h3>${g[1].map(l=>`<div style="margin:8px 0"><b>${esc(l[0])}</b><br><code dir="ltr" style="word-break:break-all">${esc(l[1])}</code><div class="row" style="margin-top:4px"><button class="chip" data-u="${esc(l[1])}" onclick="navigator.clipboard.writeText(this.dataset.u).then(()=>this.textContent='کپی شد ✓')">کپی</button><a class="chip" href="${esc(l[1])}" target="_blank" rel="noopener">باز کردن</a></div></div>`).join('')}</div>`).join('');
 }
 
-return {role:()=>role,punch:punchDo,punchView,perms,ownerView,clerkView,clerkLogin,bind,reset,boot,retry,refresh,sec:secGo,sub:subGo,newOrder:()=>openOrder(),afterLogin:async()=>{role=null;S.loaded=false;S.failed=null;await loadMe()}};
+/* ---- فروشگاه آنلاین داخل پنل ---- */
+function storeFrame(){return '<div class="card" style="padding:0"><iframe src="store-admin.html?embed" style="width:100%;height:78vh;border:0;border-radius:14px" title="مدیریت فروشگاه"></iframe></div>'}
+
+/* ---- حضور و غیاب با رمز شخصی (لینک یکسان برای همه) ---- */
+function punchSet(){const v=($('#pc_code')||{}).value||'';if(!v.trim())return;PCODE=v.trim();punchState=null;render()}
+function punchView(){
+ if(!punchCode())return `<section class="card ord-root" data-v="login" style="text-align:center"><h2>ثبت ورود و خروج</h2><p class="muted">رمز شخصی خود را وارد کنید (همان رمزی که مدیر به شما داده است).</p>
+  <div class="row" style="justify-content:center;margin-top:10px"><input id="pc_code" type="password" autocomplete="current-password" placeholder="رمز شخصی" style="max-width:220px" onkeydown="if(event.key==='Enter')ORD.punchSet()"><button class="btn" onclick="ORD.punchSet()">ادامه</button></div></section>`;
+ return punchView0()}
+
+return {role:()=>role,punch:punchDo,punchSet:punchSet,punchView,perms,ownerView,clerkView,clerkLogin,bind,reset,boot,retry,refresh,sec:secGo,sub:subGo,newOrder:()=>openOrder(),afterLogin:async()=>{role=null;S.loaded=false;S.failed=null;await loadMe()}};
 })();
 
 /* ===================================================================
@@ -3654,7 +3666,8 @@ const R={
 function pageHtml(cfg,prev){
  const t=cfg.theme||{};
  const st=`--sp:${hex(t.primary)||'#b91c2c'};--sa:${hex(t.accent)||'#e11d48'};--sbg:${hex(t.bg)||'#f5f6f8'}`;
- const body=cfg.sections.filter(s=>s.enabled!==false).map(s=>{
+ const _ss=cfg.sections.filter(s=>s.enabled!==false);const _oi=[];_ss.forEach((x,i)=>{if(x.type==='order')_oi.push(i)});const _ord=_ss.filter(x=>x.type!=='order');const _hi=_ord.findIndex(x=>x.type==='hero');_ord.splice(_hi+1,0,..._ss.filter(x=>x.type==='order'));
+ const body=_ord.map(s=>{
   const f=R[s.type];if(!f)return '';const h=f(s,prev,cfg);if(!h)return '';
   const bg=BGS.some(x=>x[0]===s.bg)&&s.bg!=='none'?' bgp-'+s.bg:'';
   return `<div class="sec t-${s.type}${bg}${s.hm?' hm':''}${s.hd?' hd':''}" id="shop-${s.id}">${h}</div>`;

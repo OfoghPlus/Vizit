@@ -13,9 +13,13 @@ code{direction:ltr;display:inline-block;background:#eef3f8;padding:2px 6px;borde
 <script>
 const SB_URL='https://yndtbqwcslwcwossfcpo.supabase.co',SB_KEY='sb_publishable_o6wfsciJmqfwf0o1ZRLo2Q_fN-pdebf',MAILD='@orders.example.com';
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let ses=null,role=null,tab='orders';try{ses=JSON.parse(sessionStorage.getItem('sa_ses')||'null')}catch(e){}
+const EMB=/embed/.test(location.search);let ses=null,role=null,tab='orders';
+function appSes(){try{const a=JSON.parse(localStorage.getItem('sb_session')||'null');if(!a||!a.access_token)return null;const p=JSON.parse(atob(a.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));return Object.assign({},a,{user:{id:p.sub}})}catch(e){return null}}
+try{ses=appSes()||JSON.parse(sessionStorage.getItem('sa_ses')||'null')}catch(e){}
+if(EMB)document.write('<style>.hd{display:none!important}body{background:transparent}</style>');
 const H=()=>({apikey:SB_KEY,Authorization:'Bearer '+(ses?ses.access_token:SB_KEY),'Content-Type':'application/json'});
 async function api(p,o){o=o||{};const r=await fetch(SB_URL+p,{method:o.method||'GET',headers:Object.assign(H(),o.prefer?{Prefer:o.prefer}:{}),body:o.body===undefined?undefined:JSON.stringify(o.body)});
+ if(r.status===401&&ses&&!o.rt){const a=appSes();if(a&&a.access_token!==ses.access_token){ses=a;return api(p,Object.assign({},o,{rt:1}))}}
  if(r.status===401&&ses&&ses.refresh_token&&!o.rt){const x=await fetch(SB_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:ses.refresh_token})});if(x.ok){ses=await x.json();sessionStorage.setItem('sa_ses',JSON.stringify(ses));return api(p,Object.assign({},o,{rt:1}))}}
  const t=await r.text();let d;try{d=t?JSON.parse(t):null}catch(e){d=t}if(!r.ok)throw new Error((d&&d.message)||'خطا '+r.status);return d}
 const rpc=(f,a)=>api('/rest/v1/rpc/'+f,{method:'POST',body:a||{}});
@@ -25,7 +29,7 @@ async function boot(){if(!ses)return loginView();try{const r=await api('/rest/v1
  if(role!=='manager')tab='orders';draw()}
 function loginView(m){$('#app').innerHTML=`<div class="card" style="max-width:360px;margin:60px auto"><h3>مدیریت فروشگاه</h3><div class="row" style="flex-direction:column;align-items:stretch"><input id="u" placeholder="نام کاربری"><input id="p" type="password" placeholder="رمز"><button class="btn" id="lb">ورود</button><div class="err" id="le">${E(m||'')}</div></div></div>`;$('#lb').onclick=login;$('#p').onkeydown=e=>{if(e.key==='Enter')login()}}
 const TABS={orders:'سفارش‌های آنلاین',products:'کالاها',import:'ورود اکسل',images:'تصاویر',links:'لینک‌ها',security:'امنیت'};
-function draw(){const ts=role==='manager'?Object.keys(TABS):['orders','products'];$('#app').innerHTML=`<div class="row"><h3 style="margin:0">مدیریت فروشگاه</h3><span class="st">${role==='manager'?'مدیر':'مسئول'}</span><button id="lo" style="margin-right:auto">خروج</button></div><div class="tabs">${ts.map(t=>`<button data-t="${t}" class="${t===tab?'on':''}">${TABS[t]}</button>`).join('')}</div><div id="v"></div>`;
+function draw(){const ts=role==='manager'?Object.keys(TABS):['orders','products'];$('#app').innerHTML=`<div class="row hd"><h3 style="margin:0">مدیریت فروشگاه</h3><span class="st">${role==='manager'?'مدیر':'مسئول'}</span><button id="lo" style="margin-right:auto">خروج</button></div><div class="tabs">${ts.map(t=>`<button data-t="${t}" class="${t===tab?'on':''}">${TABS[t]}</button>`).join('')}</div><div id="v"></div>`;
  $('#lo').onclick=()=>{ses=null;sessionStorage.removeItem('sa_ses');loginView()};document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;draw()});({orders,products,import:imp,images,links,security})[tab]()}
 const fa=n=>Number(n).toLocaleString('fa-IR'),ST={new:'جدید',confirmed:'تأیید شده',preparing:'آماده‌سازی',sent:'ارسال شد',done:'تحویل شد',canceled:'لغو'};
 async function orders(){const v=$('#v');v.innerHTML='…';try{const L=await api('/rest/v1/shop_orders?select=*,shop_order_items(*)&order=created_at.desc&limit=100');
