@@ -1,0 +1,79 @@
+<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>فروشگاه افق پلاس</title><link rel="icon" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0f4c81">
+<style>
+:root{--c:#0f4c81;--c2:#e8f1fa;--bg:#f5f7fa;--t:#1b2430;--m:#6b7785;--ok:#1a8f4c;--bad:#c0392b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:15px/1.7 Tahoma,Vazirmatn,sans-serif}
+header{position:sticky;top:0;z-index:20;background:#fff;box-shadow:0 1px 6px #0002;padding:8px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+header img{height:36px;border-radius:8px}header b{color:var(--c)}
+input,select,textarea,button{font:inherit;border:1px solid #cfd8e3;border-radius:10px;padding:8px 10px;background:#fff;color:var(--t)}
+button{cursor:pointer}.btn{background:var(--c);color:#fff;border:0;font-weight:700}.btn:disabled{opacity:.5}
+#q{flex:1;min-width:140px}.cartb{position:relative}.cartb i{position:absolute;top:-6px;left:-6px;background:var(--bad);color:#fff;border-radius:50%;font-style:normal;font-size:11px;min-width:18px;height:18px;line-height:18px;text-align:center}
+main{max-width:1100px;margin:auto;padding:12px}.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.bar select{flex:1;min-width:140px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.p{background:#fff;border-radius:14px;padding:8px;display:flex;flex-direction:column;box-shadow:0 1px 4px #0001}
+.p .im{aspect-ratio:1;background:var(--c2);border-radius:10px;display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--m);font-size:30px}
+.p .im img{width:100%;height:100%;object-fit:contain}.p h4{margin:6px 0 2px;font-size:13px;line-height:1.5;height:2.9em;overflow:hidden}
+.pr{font-weight:800;color:var(--c)}.st{font-size:12px;color:var(--m)}.p button{margin-top:auto}
+.qty{display:flex;align-items:center;gap:4px;margin-top:6px}.qty button{width:30px;padding:4px}.qty input{width:100%;text-align:center;padding:4px}
+.pg{display:flex;justify-content:center;gap:8px;align-items:center;margin:14px 0}
+.ov{position:fixed;inset:0;background:#0006;z-index:40;display:none}.ov.on{display:block}
+.dr{position:absolute;top:0;bottom:0;left:0;width:min(440px,100%);background:#fff;padding:12px;overflow:auto}
+.ln{display:flex;gap:8px;align-items:center;border-bottom:1px solid #eee;padding:6px 0;font-size:13px}.ln span{flex:1}
+.f{display:grid;gap:8px;margin-top:10px}.err{color:var(--bad);font-size:13px}.ok{color:var(--ok)}
+.card{background:#fff;border-radius:14px;padding:12px;margin-top:10px}
+footer{max-width:1100px;margin:20px auto;padding:12px;color:var(--m);font-size:13px}footer a{color:var(--c)}
+@media print{header,.bar,.pg,.noprint,footer{display:none!important}.dr{position:static;width:auto}.ov{position:static;background:none}}
+</style></head><body>
+<header><img src="icon-192.png" alt=""><b>افق پلاس</b><input id="q" placeholder="جستجوی نام، برند یا بارکد…" enterkeyhint="search"><button class="cartb btn" id="cb">🛒 سبد<i id="cn">0</i></button><button id="trk">پیگیری سفارش</button></header>
+<main><div class="bar"><select id="g1"><option value="">همه دسته‌ها</option></select><select id="g2"><option value="">همه زیردسته‌ها</option></select></div>
+<div id="info" class="st"></div><div class="grid" id="gr"></div><div class="pg"><button id="pv">قبلی</button><span id="pn"></span><button id="nx">بعدی</button></div>
+<section class="card" id="faq"></section></main>
+<footer id="ft"></footer>
+<div class="ov" id="ov"><div class="dr" id="dr"></div></div>
+<script>
+const SB_URL='https://yndtbqwcslwcwossfcpo.supabase.co',SB_KEY='sb_publishable_o6wfsciJmqfwf0o1ZRLo2Q_fN-pdebf',PER=20;
+const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fa=n=>Number(n).toLocaleString('fa-IR'),tm=r=>fa(Math.round(r/10))+' تومان';
+async function rpc(fn,a){const r=await fetch(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(a||{})});const t=await r.text();let d;try{d=JSON.parse(t)}catch(e){d=t}if(!r.ok)throw new Error((d&&d.message)||'خطا در ارتباط');return d}
+let cart={};try{cart=JSON.parse(localStorage.getItem('shop_cart')||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem('shop_cart',JSON.stringify(cart))}catch(e){}$('#cn').textContent=fa(Object.values(cart).reduce((a,x)=>a+x.q,0))};
+let page=0,total=0,cur={},groups=[],seq=0;
+async function load(){const my=++seq;$('#gr').innerHTML='<p class="st">در حال بارگذاری…</p>';
+ try{const d=await rpc('shop_search',{p_q:$('#q').value,p_g1:$('#g1').value,p_g2:$('#g2').value,p_page:page,p_per:PER});if(my!==seq)return;total=d.total;
+  cur={};d.items.forEach(x=>cur[x.b]=x);
+  $('#gr').innerHTML=d.items.map(x=>{const q=cart[x.b]?.q||0;return`<div class="p"><div class="im">${x.i&&/^https?:/.test(x.i)?`<img loading="lazy" src="${E(x.i)}" alt="" onerror="this.remove()">`:'📦'}</div><h4>${E(x.n)}</h4><div class="pr">${tm(x.p)}</div><div class="st">موجودی: ${fa(x.s)}</div>
+  ${q?`<div class="qty"><button data-m="${E(x.b)}">−</button><input type="number" min="0" max="${x.s}" value="${q}" data-i="${E(x.b)}"><button data-a="${E(x.b)}">+</button></div>`:`<button class="btn" data-a="${E(x.b)}">افزودن به سبد</button>`}</div>`}).join('')||'<p class="st">کالایی پیدا نشد.</p>';
+  const pages=Math.max(1,Math.ceil(total/PER));$('#pn').textContent=`${fa(page+1)} از ${fa(pages)}`;$('#pv').disabled=page<=0;$('#nx').disabled=page+1>=pages;$('#info').textContent=fa(total)+' کالا'}
+ catch(e){$('#gr').innerHTML='<p class="err">'+E(e.message)+'</p>'}}
+function setQ(b,q){const x=cur[b]||cart[b];if(!x)return;const mx=x.s??9999;q=Math.max(0,Math.min(mx,q|0));if(q===0)delete cart[b];else cart[b]={b,n:x.n,p:x.p,s:mx,q};save();if(cur[b])load2()}
+let t2;function load2(){clearTimeout(t2);t2=setTimeout(load,10)}
+$('#gr').onclick=e=>{const a=e.target.dataset;if(a.a)setQ(a.a,(cart[a.a]?.q||0)+1);if(a.m)setQ(a.m,(cart[a.m]?.q||0)-1)};
+$('#gr').onchange=e=>{if(e.target.dataset.i)setQ(e.target.dataset.i,+e.target.value)};
+let dt;$('#q').oninput=()=>{clearTimeout(dt);dt=setTimeout(()=>{page=0;load()},350)};
+$('#g1').onchange=()=>{const g=groups.find(x=>x.g===$('#g1').value);$('#g2').innerHTML='<option value="">همه زیردسته‌ها</option>'+((g&&g.subs)||[]).map(s=>`<option>${E(s)}</option>`).join('');page=0;load()};
+$('#g2').onchange=()=>{page=0;load()};$('#pv').onclick=()=>{page--;load();scrollTo(0,0)};$('#nx').onclick=()=>{page++;load();scrollTo(0,0)};
+const sum=()=>Object.values(cart).reduce((a,x)=>a+x.p*x.q,0);
+function drawer(h){$('#dr').innerHTML=h;$('#ov').classList.add('on')}
+$('#ov').onclick=e=>{if(e.target.id==='ov')$('#ov').classList.remove('on')};
+function cartView(){const L=Object.values(cart);if(!L.length)return drawer('<h3>سبد خرید</h3><p>سبد خالی است.</p><button onclick="$(\'#ov\').classList.remove(\'on\')">بستن</button>');
+ drawer(`<h3>سبد خرید</h3>${L.map(x=>`<div class="ln"><span>${E(x.n)}<br><small class="st">${tm(x.p)}</small></span><input type="number" style="width:64px" min="0" max="${x.s}" value="${x.q}" data-c="${E(x.b)}"></div>`).join('')}
+ <p><b>جمع: ${tm(sum())}</b></p><div class="f"><input id="cn_" placeholder="نام و نام خانوادگی" maxlength="100"><input id="cp" type="tel" placeholder="موبایل" inputmode="tel"><textarea id="ca" placeholder="آدرس تحویل" rows="2" maxlength="500"></textarea><input id="cm" placeholder="توضیحات (اختیاری)" maxlength="500">
+ <input id="hp" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px"><div class="err" id="ce"></div><button class="btn" id="co">ثبت سفارش</button><button onclick="$('#ov').classList.remove('on')">ادامه خرید</button></div><p class="st">پرداخت پس از تأیید سفارش و هماهنگی با فروشگاه انجام می‌شود.</p>`);
+ $('#dr').onchange=e=>{if(e.target.dataset.c){const b=e.target.dataset.c;setQ(b,+e.target.value);cartView()}};
+ $('#co').onclick=async()=>{const b=$('#co');$('#ce').textContent='';if($('#hp').value)return;b.disabled=true;
+  try{const r=await rpc('shop_place_order',{p_name:$('#cn_').value,p_phone:$('#cp').value.replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)),p_addr:$('#ca').value,p_note:$('#cm').value,p_items:Object.values(cart).map(x=>({b:x.b,q:x.q}))});
+   const items=Object.values(cart);cart={};save();done(r,items,$('#cn_').value,$('#cp').value);load()}
+  catch(e){$('#ce').textContent=e.message;b.disabled=false}}}
+function done(r,items,name,ph){drawer(`<div id="inv"><h3 class="ok">✓ سفارش ثبت شد</h3><p>شماره سفارش: <b>${fa(r.no)}</b> — برای پیگیری شماره را نگه دارید.</p><p>${E(name)} — ${E(ph)}</p>
+ ${items.map(x=>`<div class="ln"><span>${E(x.n)}</span><span>${fa(x.q)} × ${tm(x.p)}</span></div>`).join('')}<p><b>جمع (پیش‌فاکتور): ${tm(r.total)}</b></p><p class="st">قیمت نهایی پس از تأیید فروشگاه معتبر است.</p></div>
+ <button class="btn noprint" onclick="print()">چاپ پیش‌فاکتور</button> <button class="noprint" onclick="$('#ov').classList.remove('on')">بستن</button>`)}
+$('#cb').onclick=cartView;
+$('#trk').onclick=()=>{drawer(`<h3>پیگیری سفارش</h3><div class="f"><input id="tn" type="number" placeholder="شماره سفارش"><input id="tp" type="tel" placeholder="موبایل ثبت‌شده"><button class="btn" id="tg">پیگیری</button><div id="tr"></div></div>`);
+ $('#tg').onclick=async()=>{try{const d=await rpc('shop_track_order',{p_no:+$('#tn').value,p_phone:$('#tp').value});const S={new:'ثبت‌شده',confirmed:'تأیید شده',preparing:'در حال آماده‌سازی',sent:'ارسال شد',done:'تحویل شد',canceled:'لغو شد'};
+  $('#tr').innerHTML=d?`<p><b>وضعیت: ${S[d.status]||d.status}</b></p>${d.items.map(x=>`<div class="ln"><span>${E(x.n)}</span><span>${fa(x.q)} × ${tm(x.p)}</span></div>`).join('')}<p>جمع: ${tm(d.total)}</p>`:'<p class="err">سفارشی با این مشخصات پیدا نشد.</p>'}catch(e){$('#tr').innerHTML='<p class="err">'+E(e.message)+'</p>'}}};
+(async()=>{save();try{groups=await rpc('shop_groups');$('#g1').innerHTML+=groups.map(g=>`<option>${E(g.g)}</option>`).join('')}catch(e){}load();
+ try{const r=await fetch(SB_URL+'/rest/v1/settings?key=eq.shop_live&select=value',{headers:{apikey:SB_KEY}});const v=(await r.json())[0]?.value;const c=typeof v==='string'?JSON.parse(v):v;const ph=[];let bale='';
+  (c.sections||[]).forEach(s=>(s.items||[]).forEach(it=>{if(it.kind==='phone'&&it.value)ph.push(it.value);if(it.kind==='bale'&&it.value&&!bale)bale=it.value}));
+  $('#ft').innerHTML='تماس: '+ph.map(p=>`<a href="tel:${E(p)}">${E(p)}</a>`).join(' · ')+(bale?` · <a href="${/^https?:/.test(bale)?E(bale):'https://ble.ir/'+E(String(bale).replace(/^@/,''))}" rel="noopener">بله</a>`:'')}catch(e){}
+ $('#faq').innerHTML='<h3>راهنما</h3><p>۱) کالا را به سبد اضافه کنید. ۲) نام، موبایل و آدرس را بنویسید و ثبت کنید. ۳) فروشگاه با شما تماس می‌گیرد؛ با شماره سفارش می‌توانید وضعیت را پیگیری کنید. حداکثر تعداد هر کالا برابر موجودی نمایش‌داده‌شده است.</p>'})();
+</script></body></html>
