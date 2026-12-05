@@ -2385,7 +2385,7 @@ function openCatPicker(onPick){
  if(S.catLoaded)run();else{loadCat().then(()=>{S.catLoaded=true;run()}).catch(e=>note('دیتابیس کالا در دسترس نیست: '+err(e)))}}
 
 /* ================= فروش روزانه: ثبت، ورود اکسل، جدول و نمودارها ================= */
-const SGROUP={cash:'نقد',pos:'کارت‌خوان',voucher:'کالابرگ و کارت‌های اعتباری',c2c:'کارت به کارت',credit:'نسیه'};
+const SGROUP={cash:'نقد',pos:'کارت‌خوان',voucher:'کالابرگ و کارت‌های اعتباری',c2c:'کارت به کارت',credit:'نسیه',cheque:'چک',transfer:'واریز / حواله بانکی',online:'پرداخت آنلاین (درگاه / لینک)',other:'سایر'};
 const DEF_METHODS=[{k:'cash',n:'نقد',g:'cash'},{k:'pos_eghtesad',n:'کارت‌خوان اقتصاد نوین',g:'pos'},{k:'pos_mellat',n:'کارت‌خوان ملت',g:'pos'},{k:'pos_saman',n:'کارت‌خوان سامان',g:'pos'},{k:'pos_melli',n:'کارت‌خوان ملی',g:'pos'},
  {k:'kalabarg',n:'کالابرگ',g:'voucher'},{k:'tara',n:'تارا',g:'voucher'},{k:'kourosh',n:'کوروش کارت',g:'voucher'},{k:'c2c',n:'کارت به کارت',g:'c2c'},{k:'credit',n:'نسیه',g:'credit'}];
 const PAL=['#1F78B4','#33A02C','#E8590C','#6A3D9A','#C2255C','#0CA678','#F59F00','#495057','#15AABF','#7048E8','#A61E4D','#2B8A3E'];
