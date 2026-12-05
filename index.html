@@ -1480,7 +1480,7 @@ const norm=s=>toEn(String(s==null?'':s)).replace(/[يى]/g,'ی').replace(/ك/g,'
 const uid=()=>'L'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const STATUSES=['دریافت شده','کنسل شده','در انتظار دریافت','نامشخص'];
 const SCLS={'دریافت شده':'ok','کنسل شده':'bad','در انتظار دریافت':'wait','نامشخص':'unk'};
-let SETTLE=['نقد','چک','باروک','رسید','نامشخص'];
+let SETTLE=['نقد','نسیه','کارتخوان','کارت به کارت','چک','سفته','برات','باروک','رسید','نامشخص'];
 const WD=['یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه','شنبه'];
 const MONTHS=['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
 
@@ -3528,7 +3528,7 @@ document.addEventListener('click',async e=>{const a=e.target.closest&&e.target.c
   await createStaff(p.name,d,pw,[]);note('حساب مسئول ساخته شد ✓');S.loaded=false}catch(x){note(err(x),5000)}});
 
 /* ---- انواع تسویه سفارش (قابل افزودن) ---- */
-const SETTLE_DEF=['نقد','چک','باروک','رسید','نامشخص'];
+const SETTLE_DEF=['نقد','نسیه','کارتخوان','کارت به کارت','چک','سفته','برات','باروک','رسید','نامشخص'];
 async function settleLoad(){try{const r=await sb('/rest/v1/ord_meta?key=eq.settle_methods&select=*',{auth:true});const v=r&&r[0]&&r[0].value;if(Array.isArray(v)&&v.length)SETTLE=v.map(String)}catch(e){}}
 async function settleSave(L){await sb('/rest/v1/ord_meta?on_conflict=key',{method:'POST',auth:true,body:{key:'settle_methods',value:L},prefer:'resolution=merge-duplicates,return=minimal'});SETTLE=L.slice()}
 function viewSettle(){if(!isMgr())return '<div class="card"><p class="muted">فقط مدیر</p></div>';
@@ -4034,7 +4034,7 @@ const COINFO=(()=>{
 render();
 if(ui.mode === 'visitor' || ui.mode === 'punch' || ui.mode === 'owner' || ui.mode === 'clerk') loadCycle();
 ORD.boot();
-if('serviceWorker' in navigator && location.protocol.indexOf('http') === 0){ navigator.serviceWorker.register('sw.js').catch(function(){}); }
+if('serviceWorker' in navigator && location.protocol.indexOf('http') === 0){ navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(function(r){try{r.update()}catch(e){}}).catch(function(){}); var _rl=0; navigator.serviceWorker.addEventListener('controllerchange',function(){ if(_rl)return; _rl=1; if(!document.querySelector('input:focus,textarea:focus'))location.reload(); }); }
 </script>
 </body>
 </html>
