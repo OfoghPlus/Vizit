@@ -3879,6 +3879,18 @@ function pick(inp,id,arr,i,k){
 }
 function dev(d){A.dev=d;render()}
 function copyLink(k){copyText(LINKS()[k]||base())}
+
+function shrinkImg(u){return new Promise(res=>{const im=new Image();im.onerror=()=>res(u);im.onload=()=>{let out=u;for(const W of [800,640,480]){const sc=Math.min(1,W/im.width),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*sc));c.height=Math.max(1,Math.round(im.height*sc));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);const d=c.toDataURL('image/jpeg',.62);if(d.length<out.length)out=d;if(d.length<=60000)break}res(out)};im.src=u})}
+async function slim(){
+ if(A.busy)return;const before=ser(A.D).length;A.busy=true;render();
+ try{
+  const walk=async o=>{if(Array.isArray(o)){for(let i=0;i<o.length;i++){if(typeof o[i]==='string'&&o[i].startsWith('data:image')&&o[i].length>60000)o[i]=await shrinkImg(o[i]);else await walk(o[i])}}
+   else if(o&&typeof o==='object'){for(const k of Object.keys(o)){if(typeof o[k]==='string'&&o[k].startsWith('data:image')&&o[k].length>60000)o[k]=await shrinkImg(o[k]);else await walk(o[k])}}};
+  await walk(A.D);
+  const after=ser(A.D).length;toast('حجم از '+Math.round(before/1024)+' به '+Math.round(after/1024)+' کیلوبایت رسید؛ حالا «انتشار» را بزنید')
+ }catch(e){A.err=errMsg(e)}
+ A.busy=false;render();
+}
 function copySql(){copyText(SQL)}
 
 /* ---------- فیلدها ---------- */
@@ -3952,7 +3964,7 @@ function secCard(s,i,n){
    <span class="grow"></span><button class="btn ghost small danger" type="button" onclick="SHOP.del('${s.id}')">حذف</button></div>
   ${o?`<div class="sbody">${ED[s.type](s)}${common(s)}</div>`:''}</div>`;
 }
-const acts=()=>`<div class="srow" style="margin:6px 0 14px"><button class="btn ghost" ${A.busy?'disabled':''} onclick="SHOP.save()">ذخیره پیش‌نویس</button><button class="btn" ${A.busy?'disabled':''} onclick="SHOP.publish()">${A.busy?'لطفاً صبر کنید…':'انتشار برای مشتری'}</button><button class="btn ghost danger small" ${A.busy?'disabled':''} onclick="SHOP.revert()">لغو تغییرات</button></div>`;
+const acts=()=>`<div class="srow" style="margin:6px 0 14px"><button class="btn ghost" ${A.busy?'disabled':''} onclick="SHOP.save()">ذخیره پیش‌نویس</button><button class="btn" ${A.busy?'disabled':''} onclick="SHOP.publish()">${A.busy?'لطفاً صبر کنید…':'انتشار برای مشتری'}</button><button class="btn ghost danger small" ${A.busy?'disabled':''} onclick="SHOP.revert()">لغو تغییرات</button><button class="btn ghost small" ${A.busy?'disabled':''} onclick="SHOP.slim()">سبک‌سازی تصاویر</button><span class="muted">حجم صفحه: ${Math.round(ser(A.D).length/1024)} کیلوبایت</span></div>`;
 const errBox=()=>A.err?`<div class="err" role="alert">${esc(A.err)}</div>`:'';
 
 function topCard(){
@@ -4003,7 +4015,7 @@ function admin(sub){
  }
  return sub==='preview'?previewView():sub==='messages'?msgView():editView();
 }
-return {view,pre,contacts,orderSend,admin,retryPub,retry,send,go,at,theme,pageTitle,tog,mv,del,openS,add,iadd,idel,imv,pick,dev,copyLink,copySql,save,publish,revert,delMsg,reloadMsgs};
+return {view,pre,contacts,orderSend,admin,retryPub,retry,send,go,at,theme,pageTitle,tog,mv,del,openS,add,iadd,idel,imv,pick,dev,copyLink,copySql,slim,save,publish,revert,delMsg,reloadMsgs};
 })();
 
 const COINFO=(()=>{
