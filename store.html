@@ -106,7 +106,7 @@ let cart=LS.g('shop_cart2',{}),note=LS.g('shop_note',''),cust=LS.g('shop_cust',{
 const cnt=()=>Object.values(cart).reduce((a,x)=>a+x.q,0),sum=()=>Object.values(cart).reduce((a,x)=>a+x.p*x.q,0),cons=()=>Object.values(cart).reduce((a,x)=>a+(x.cp||x.p)*x.q,0);
 const saveCart=()=>LS.s('shop_cart2',cart);
 let V={name:'home'},hist=[],groups=[],cur={},ctx={q:'',g:'',g2:'',sort:'',page:0,total:0},cfg={pay:null,contacts:{phones:[],bale:'',bot:''}},seq=0;
-function go(v,push=true){if(push)hist.push(V);V=v;history.pushState({i:hist.length},'');draw();scrollTo(0,0)}
+async function go(v,push=true){if(v.name==='cart'||v.name==='checkout')await syncCart();if(push)hist.push(V);V=v;history.pushState({i:hist.length},'');draw();scrollTo(0,0)}
 function back(){if(hist.length){V=hist.pop();draw()}else{V={name:'home'};draw()}}
 window.addEventListener('popstate',()=>{if(hist.length){V=hist.pop();draw()}});
 const disc=(p,cp)=>cp>p?Math.round((cp-p)*100/cp):0;
@@ -146,6 +146,12 @@ async function load(){const my=++seq;$('#gr').innerHTML='<p class="muted">در �
 function paintList(){if(!$('#gr')||!ctx.items)return;const pages=Math.max(1,Math.ceil(ctx.total/PER));
  $('#gr').innerHTML=ctx.items.map(pcard).join('')||'<p class="muted">کالایی پیدا نشد.</p>';$('#pn').textContent=`${fa(ctx.page+1)} از ${fa(pages)}`;$('#pv').disabled=ctx.page<=0;$('#nx').disabled=ctx.page+1>=pages;$('#cnt').textContent=fa(ctx.total)+' کالا'}
 /* ---------- سبد ---------- */
+let syncing=false;
+async function syncCart(){const ks=Object.keys(cart);if(!ks.length||syncing)return false;syncing=true;let ch=false;
+ try{const d=await rpc('shop_prices',{p_barcodes:ks});const m={};d.forEach(x=>m[x.b]=x);
+  ks.forEach(k=>{const x=m[k],c=cart[k];if(!x||!x.a||x.s<=0){delete cart[k];ch=true;return}
+   if(x.p!==c.p||(x.cp||0)!==(c.cp||0)){c.p=x.p;c.cp=x.cp;ch=true}if(x.s!==c.s){c.s=x.s;if(c.q>x.s){c.q=x.s;ch=true}}});
+  if(ch){saveCart();toast('قیمت یا موجودی برخی کالاها تغییر کرده است')}}catch(e){}syncing=false;return ch}
 async function cartPage(){const L=Object.values(cart);
  if(!L.length){$('#v').innerHTML='<div class="box" style="text-align:center;padding:40px 12px"><div style="font-size:50px">🛒</div><p>سبد خرید شما خالی است.</p><button class="btn sm" data-home>شروع خرید</button></div>';$('#fixed')?.remove();return}
  const gain=cons()-sum();
@@ -192,7 +198,7 @@ function orders(){rmfix();$('#v').innerHTML=`<div class="box f"><b>پیگیری 
 async function track(){rmfix();const {no,ph}=V;$('#v').innerHTML='<p class="muted">در حال دریافت…</p>';
  try{const d=await rpc('shop_track_order',{p_no:+no,p_phone:ph});$('#v').innerHTML=d?`<div class="box"><b>سفارش ${fa(d.no)}</b><p style="font-size:18px;font-weight:800;color:var(--c)">${STS[d.status]||d.status}</p>${d.items.map(x=>`<div class="line"><div class="in"><h5>${E(x.n)}</h5><span class="muted">${fa(x.q)} × ${T(x.p)}</span></div></div>`).join('')}<div class="inv"><div class="tot"><span>جمع</span><span>${T(d.total)}</span></div></div></div>`:'<p class="err">سفارشی با این مشخصات پیدا نشد.</p>'}catch(e){$('#v').innerHTML='<p class="err">'+E(e.message)+'</p>'}}
 /* ---------- رویدادها ---------- */
-document.addEventListener('click',e=>{const t=e.target.closest('button,a,[data-back]');if(!t)return;const d=t.dataset;
+document.addEventListener('click',async e=>{const t=e.target.closest('button,a,[data-back]');if(!t)return;const d=t.dataset;
  if('back' in d){rmfix();return back()}
  if(d.pl){setQ(d.pl,(cart[d.pl]?.q||0)+1)}
  else if(d.mi){setQ(d.mi,(cart[d.mi]?.q||0)-1)}
@@ -201,7 +207,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,a,[data-b
  else if(d.g!==undefined&&t.classList.contains('tile'))openGroup(+d.g);
  else if('allp' in d){ctx={q:'',g:'',g2:'',sort:'',page:0,total:0};go({name:'list'})}
  else if(d.sub!==undefined){ctx.g2=d.sub;ctx.page=0;list()}
- else if(d.nv){rmfix();hist=[];V={name:d.nv};history.pushState({},'');draw();scrollTo(0,0)}
+ else if(d.nv){rmfix();hist=[];if(d.nv==='cart')await syncCart();V={name:d.nv};history.pushState({},'');draw();scrollTo(0,0)}
  else if('home' in d){rmfix();hist=[];V={name:'home'};draw()}
  else if('checkout' in d){note=($('#nt')?.value||'');LS.s('shop_note',note);go({name:'checkout'})}
  else if(t.id==='co')place();
