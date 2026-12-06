@@ -291,6 +291,11 @@ body.shopmode main{max-width:none;padding:0}
 .shop .pgn .action{border:0;cursor:pointer;font:inherit}.shop .pgn .action[disabled]{opacity:.4}
 .shop details summary{list-style:none}.shop details p{font-size:13.5px;margin:10px 0 0}
 body.panelonly #m-visitor{display:none}
+
+.shop .mapbox{margin-top:12px;border:1px solid #0002;border-radius:14px;overflow:hidden;background:#eee}
+.shop .mapbox iframe{display:block;width:100%;height:190px;border:0}
+.shop .mapact{display:flex;gap:1px;background:#0002}
+.shop .mapact a{flex:1;text-align:center;background:var(--st);color:var(--sp);font-size:13px;font-weight:700;padding:9px 6px}
 </style>
 </head>
 <body>
@@ -1606,11 +1611,11 @@ const SEC={dash:['داشبورد',[['reports','گزارش‌ها'],['liquid','ن
  visitor:['ویزیتور',[['days','روزها (بازه زمانی)'],['invites','دعوت‌ها'],['bookings','نوبت‌ها']]],
  orders:['سفارشات',[['list','سفارش‌ها'],['table','جدول سفارش'],['qr','QR ثبت شرکت']]],
  finance:['مالی',[['cheques','چک‌ها'],['growth','نمودار رشد'],['cash','جدول نقد و چک'],['accounts','حساب شرکت‌ها'],['profit','سود و مارژین']]],
- sales:['فروش',[['entry','ثبت فروش'],['import','ورود اکسل'],['table','جدول فروش'],['charts','نمودارها'],['methods','روش‌های تسویه']]],
+ sales:['فروش',[['entry','ثبت فروش'],['import','ورود اکسل'],['table','جدول فروش'],['charts','نمودارها'],['methods','روش‌های تسویه'],['settle','انواع تسویه (فرم سفارش)']]],
  catalog:['کالا',[['list','جدول کالا'],['import','ورود اکسل'],['returns','لیست مرجوعی'],['groups','گروه‌های کالایی']]],
  hr:['حضور و حقوق',[['log','ورود و خروج'],['sheet','کارکرد ماهانه'],['pay','حقوق'],['slip','فیش حقوقی'],['people','نفرات'],['hol','تعطیلات']]],
  info:['اطلاعات',[['companies','شرکت‌ها'],['requests','درخواست‌ها']]],
- settings:['تنظیمات',[['users','کاربران'],['settle','انواع تسویه'],['tools','تنظیمات ابزار']]],
+ settings:['تنظیمات',[['users','کاربران'],['tools','تنظیمات ابزار']]],
  shop:['صفحه مشتری',[['edit','ویرایش صفحه'],['preview','پیش‌نمایش و انتشار'],['messages','پیام‌های مشتریان']]],
  store:['فروشگاه آنلاین',[['admin','مدیریت فروشگاه']]],
  links:['لینک‌ها و دسترسی‌ها',[['all','همه لینک‌ها']]],
@@ -1636,7 +1641,7 @@ function body(sub){
  if(S.failed)return wrap(`<div class="card"><p>${esc(S.failed)}</p><p class="muted">اگر هنوز اسکریپت پایگاه داده (supabase_schema.sql) را اجرا نکرده‌اید، ابتدا آن را اجرا کنید.</p><button class="btn block" onclick="ORD.retry()">تلاش دوباره</button></div>`,'err');
  if(!S.loaded){ensureData();return '<p class="muted">در حال بارگذاری…</p>'}
  const key=S.sec+'.'+sub;
- const V={'settings.settle':viewSettle,'dash.notes':viewNotes,'dash.reports':viewReports,'dash.liquid':viewLiquid,'dash.daily':viewDaily,'orders.list':viewOrders,'orders.table':viewOrders,'finance.cheques':viewCheques,'finance.growth':viewGrowth,'finance.cash':viewCash,'finance.accounts':viewAccounts,'finance.profit':viewProfit,'sales.entry':viewSalesEntry,'sales.import':viewSalesImport,'sales.table':viewSalesTable,'sales.charts':viewSalesCharts,'sales.methods':viewSalesMethods,'catalog.list':viewCatalog,'catalog.import':viewCatImport,'catalog.returns':viewRetList,'orders.qr':viewQr,'hr.log':viewHrLog,'hr.sheet':viewHrSheet,'hr.pay':viewHrPay,'hr.slip':viewHrSlip,'catalog.groups':viewGroups,'hr.people':viewHrPeople,'hr.hol':viewHrHol,'info.companies':viewCompanies,'info.requests':viewRequests,'settings.users':viewUsers,'acct.main':viewAcct}[key];
+ const V={'sales.settle':viewSettle,'dash.notes':viewNotes,'dash.reports':viewReports,'dash.liquid':viewLiquid,'dash.daily':viewDaily,'orders.list':viewOrders,'orders.table':viewOrders,'finance.cheques':viewCheques,'finance.growth':viewGrowth,'finance.cash':viewCash,'finance.accounts':viewAccounts,'finance.profit':viewProfit,'sales.entry':viewSalesEntry,'sales.import':viewSalesImport,'sales.table':viewSalesTable,'sales.charts':viewSalesCharts,'sales.methods':viewSalesMethods,'catalog.list':viewCatalog,'catalog.import':viewCatImport,'catalog.returns':viewRetList,'orders.qr':viewQr,'hr.log':viewHrLog,'hr.sheet':viewHrSheet,'hr.pay':viewHrPay,'hr.slip':viewHrSlip,'catalog.groups':viewGroups,'hr.people':viewHrPeople,'hr.hol':viewHrHol,'info.companies':viewCompanies,'info.requests':viewRequests,'settings.users':viewUsers,'acct.main':viewAcct}[key];
  return wrap(V(),key,key.startsWith('orders.')||key==='dash.reports')}
 const setupBox=()=>`<div class="note"><b>راه‌اندازی لازم است</b><br>حساب شما هنوز در جدول کاربران سفارش‌ها (ord_staff) به‌عنوان مدیر ثبت نشده یا جدول‌ها ساخته نشده‌اند. فایل supabase_schema.sql را در Supabase اجرا و دستور ثبت مدیر انتهای آن را اجرا کنید.</div>`;
 function ownerView(){
@@ -1662,7 +1667,7 @@ async function clerkLogin(){
 function bind(){
  const app=document.getElementById('app');const roots=app.querySelectorAll('.ord-root[data-v]');app.classList.toggle('wide',roots.length>0&&![...roots].every(r=>r.dataset.v==='login'));
  const c=[...roots].find(r=>!['nav','login','err'].includes(r.dataset.v));if(!c||!S.loaded)return;
- const f={'settings.settle':bindSettle,'dash.notes':bindNotes,'dash.reports':bindReports,'dash.daily':bindDaily,'dash.liquid':bindLiquid,'orders.list':bindOrders,'orders.table':bindOrders,'finance.cheques':bindChq,'finance.growth':bindGrowth,'finance.cash':bindCash,'finance.accounts':bindAccounts,'finance.profit':bindProfit,'sales.entry':bindSalesEntry,'sales.import':bindSalesImport,'sales.table':bindSalesTable,'sales.charts':bindSalesCharts,'sales.methods':bindSalesMethods,'catalog.list':bindCatalog,'catalog.import':bindCatImport,'catalog.returns':bindRetList,'orders.qr':bindQr,'hr.log':bindHrLog,'hr.sheet':bindHrSheet,'hr.pay':bindHrPay,'hr.slip':bindHrSlip,'catalog.groups':bindGroups,'hr.people':bindHrPeople,'hr.hol':bindHrHol,'info.companies':bindComp,'info.requests':bindReq,'settings.users':bindUsers,'settings.tools':()=>{bindTools();bindBackups();bindExport()},'acct.main':bindAcct}[c.dataset.v];if(f)f()}
+ const f={'sales.settle':bindSettle,'dash.notes':bindNotes,'dash.reports':bindReports,'dash.daily':bindDaily,'dash.liquid':bindLiquid,'orders.list':bindOrders,'orders.table':bindOrders,'finance.cheques':bindChq,'finance.growth':bindGrowth,'finance.cash':bindCash,'finance.accounts':bindAccounts,'finance.profit':bindProfit,'sales.entry':bindSalesEntry,'sales.import':bindSalesImport,'sales.table':bindSalesTable,'sales.charts':bindSalesCharts,'sales.methods':bindSalesMethods,'catalog.list':bindCatalog,'catalog.import':bindCatImport,'catalog.returns':bindRetList,'orders.qr':bindQr,'hr.log':bindHrLog,'hr.sheet':bindHrSheet,'hr.pay':bindHrPay,'hr.slip':bindHrSlip,'catalog.groups':bindGroups,'hr.people':bindHrPeople,'hr.hol':bindHrHol,'info.companies':bindComp,'info.requests':bindReq,'settings.users':bindUsers,'settings.tools':()=>{bindTools();bindBackups();bindExport()},'acct.main':bindAcct}[c.dataset.v];if(f)f()}
 function reset(){role=null;me=null;roleLoading=false;setupNeeded=false;Object.assign(S,{orders:[],companies:[],cheques:[],staff:[],subm:[],hr:null,hrLoaded:false,hrFailed:null,sales:[],salesLoaded:false,salesFailed:null,cat:{cols:[],rows:[],meta:null},catLoaded:false,catFailed:null,loaded:false,loading:false,failed:null,sec:'dash'})}
 const secGo=k=>{S.sec=k;render();window.scrollTo(0,0)};
 const subGo=k=>{S.subs[S.sec]=k;S.limit=0;render()};
@@ -2326,7 +2331,7 @@ function catFiltered(){
 function viewCatalog(){
  const cols=S.cat.cols,m=S.cat.meta;
  if(!cols.length)return `<div class="card"><h2>کالا و موجودی</h2><p class="muted">هنوز فایلی وارد نشده است.${catEdit()?' از زیرتب «ورود اکسل» فایل کالا و موجودی را وارد کنید.':' مدیر باید فایل کالا را وارد کند.'}</p></div>`;
- return `<div class="card"><div class="row"><div class="fld" style="flex:2"><input id="cgq" placeholder="جستجو در همه ستون‌ها…" value="${esc(S.catQ)}"></div><button class="chip" id="cgClear">پاک کردن فیلترها</button><button class="chip" id="cgX">خروجی CSV</button></div>
+ return `<div class="card"><div class="row"><div class="fld" style="flex:2"><input id="cgq" placeholder="جستجو در همه ستون‌ها…" value="${esc(S.catQ)}"></div><button class="chip" id="cgClear">پاک کردن فیلترها</button><button class="chip" id="cgX">خروجی CSV</button>${isMgr()?'<button class="chip" id="cgShop">🛒 ارسال به فروشگاه آنلاین</button>':''}</div>
   <div class="hint"><span id="cgCount"></span> · آخرین بروزرسانی: ${m&&m.updated_at?fmtTs(m.updated_at):'—'}${m&&m.filename?' ('+esc(m.filename)+')':''}${S.catOffline?' · <b style="color:var(--bad)">حالت آفلاین: نسخه ذخیره‌شده در دستگاه</b>':' · نسخه برای استفاده آفلاین در دستگاه ذخیره می‌شود'}</div>
   <div class="hint">در ردیف زیر عنوان ستون‌ها، هر ستون را جداگانه فیلتر کنید؛ برای ستون‌های عددی: <b>&gt;100</b>، <b>&lt;=50</b> یا <b>10-20</b> هم کار می‌کند. روی عنوان ستون بزنید تا مرتب شود.</div></div><div id="cgbox"></div>`}
 function drawCatalog(){
@@ -2371,7 +2376,7 @@ function bindCatImport(){
    await sb(`/rest/v1/ord_catalog?batch=neq.${batch}`,{method:'DELETE',auth:true});
    const meta={columns:cols,rows:rows.length,batch,updated_at:new Date().toISOString(),filename:t.name,keyCol:key,mode};
    await sb('/rest/v1/ord_meta?on_conflict=key',{method:'POST',auth:true,body:{key:'catalog',value:meta},prefer:'resolution=merge-duplicates,return=minimal'});
-   S.cat={cols,rows,meta};await IDB.set('catalog',S.cat);S.catTbl=null;S.catOffline=false;S.subs.catalog='list';note('کالاها بروزرسانی شد ✓ ('+rows.length+' ردیف)');render()}
+   S.cat={cols,rows,meta};await IDB.set('catalog',S.cat);S.catTbl=null;S.catOffline=false;S.subs.catalog='list';note('کالاها بروزرسانی شد ✓ ('+rows.length+' ردیف)');render();if(isMgr()&&confirm('کالاها به فروشگاه آنلاین هم ارسال شود؟'))shopSync()}
   catch(e){note('خطا: '+err(e));go.disabled=false;go.textContent='ورود به دیتابیس'}}}
 
 /* ---------- انتخاب کالا از دیتابیس (در فرم سفارش) ---------- */
@@ -2885,7 +2890,7 @@ function catFiltered(){
 function viewCatalog(){
  const cols=S.cat.cols,m=S.cat.meta;
  if(!cols.length)return `<div class="card"><h2>کالا و موجودی</h2><p class="muted">هنوز فایلی وارد نشده است.${catEdit()?' از زیرتب «ورود اکسل» فایل کالا و موجودی را وارد کنید.':' مدیر باید فایل کالا را وارد کند.'}</p></div>`;
- return `<div class="card"><div class="row"><div class="fld" style="flex:2"><input id="cgq" placeholder="جستجو در همه ستون‌ها (نام، کد، بارکد…)" value="${esc(S.catQ)}"></div><button class="chip" id="cgClear">پاک کردن فیلترها</button><button class="chip" id="cgCols">ستون‌ها</button><button class="chip" id="cgX">خروجی CSV</button>${catEdit()||role==='clerk'?'<button class="chip" id="cgWs">ضایعات از لیست مرجوعی</button>':''}${catEdit()?'<button class="chip" id="cgIx">خروجی برای لینک تصویر</button><button class="chip" id="cgIi">ورود لینک تصویر</button>':''}${catEdit()?'<button class="btn" id="cgAdd">＋ کالای جدید</button>':''}</div>
+ return `<div class="card"><div class="row"><div class="fld" style="flex:2"><input id="cgq" placeholder="جستجو در همه ستون‌ها (نام، کد، بارکد…)" value="${esc(S.catQ)}"></div><button class="chip" id="cgClear">پاک کردن فیلترها</button><button class="chip" id="cgCols">ستون‌ها</button><button class="chip" id="cgX">خروجی CSV</button>${isMgr()?'<button class="chip" id="cgShop">🛒 ارسال به فروشگاه آنلاین</button>':''}${catEdit()||role==='clerk'?'<button class="chip" id="cgWs">ضایعات از لیست مرجوعی</button>':''}${catEdit()?'<button class="chip" id="cgIx">خروجی برای لینک تصویر</button><button class="chip" id="cgIi">ورود لینک تصویر</button>':''}${catEdit()?'<button class="btn" id="cgAdd">＋ کالای جدید</button>':''}</div>
   <div class="hint"><span id="cgCount"></span> · آخرین بروزرسانی با اکسل: ${m&&m.updated_at?fmtTs(m.updated_at):'—'}${m&&m.filename?' ('+esc(m.filename)+')':''}${S.catOffline?' · <b style="color:var(--bad)">حالت آفلاین: نسخه ذخیره‌شده در دستگاه</b>':' · نسخه برای استفاده آفلاین در دستگاه ذخیره می‌شود'}</div>
   <div class="hint">در ردیف زیر عنوان ستون‌ها هر ستون را جداگانه فیلتر کنید؛ برای ستون‌های عددی <b>&gt;100</b>، <b>&lt;=50</b> یا <b>10-20</b> هم کار می‌کند. روی عنوان بزنید تا مرتب شود. ${catEdit()?'برای اصلاح، دکمه ✎ ابتدای ردیف را بزنید.':''}</div></div><div id="cgbox"></div>`}
 function drawCatalog(){
@@ -2949,7 +2954,7 @@ function bindCatImport(){
    const meta={columns:cols,rows:rows.length,batch,updated_at:new Date().toISOString(),filename:t.name,keyCol:key,mode};
    await sb('/rest/v1/ord_meta?on_conflict=key',{method:'POST',auth:true,body:{key:'catalog',value:meta},prefer:'resolution=merge-duplicates,return=minimal'});
    await IDB.set('catalog',null);S.cat={cols:[],rows:[],meta:null};S.catLoaded=false;S.catLoading=false;S.catFailed=null;S.catTbl=null;S.subs.catalog='list';
-   await loadCat();note('کالاها بروزرسانی شد ✓ ('+rows.length+' ردیف)');render()}
+   await loadCat();note('کالاها بروزرسانی شد ✓ ('+rows.length+' ردیف)');render();if(isMgr()&&confirm('کالاها به فروشگاه آنلاین هم ارسال شود؟'))shopSync()}
   catch(e){note('خطا: '+err(e));go.disabled=false;go.textContent='ورود به دیتابیس'}}}
 
 
@@ -3577,6 +3582,24 @@ function permBind(root,cb){const t=$('.ptree',root);if(!t)return;
   if(k&&k!=='orders'){const cs=$$('input[data-pc^="'+k+'."]',t),n=cs.filter(c=>c.checked).length,p=$('input[data-pp="'+k+'"]',t);p.checked=n>0;p.indeterminate=n>0&&n<cs.length}
   if(cb)cb()})}
 
+/* ---- ارسال کالاهای بخش «کالا» به فروشگاه آنلاین (ورودی واحد) ---- */
+const SHOPC={b:['کد کالا','بارکد','barcode'],n:['نام کالا','نام'],p:['قیمت افق کلاک','قیمت افق'],cp:['قیمت مصرف کننده','قیمت مصرف‌کننده'],s:['انبار فروشگاه','موجودی']};
+let shopSyncing=false;
+async function shopSync(){
+ if(!isMgr()||shopSyncing)return;const cols=(S.cat&&S.cat.cols)||[];
+ if(!cols.length)return note('ابتدا فایل کالا را در همین بخش وارد کنید',5000);
+ const f={};Object.keys(SHOPC).forEach(k=>{f[k]=cols.find(c=>SHOPC[k].includes(norm(c)))});
+ if(!f.b||!f.n)return note('ستون «کد کالا» و «نام کالا» در فایل کالا پیدا نشد',6000);
+ const rows=S.cat.rows.map(r=>({b:String(r[f.b]==null?'':r[f.b]).trim(),n:String(r[f.n]==null?'':r[f.n]).trim(),p:f.p?(toNum(r[f.p])||0):0,cp:f.cp?(toNum(r[f.cp])||0):0,s:f.s?Math.max(0,toNum(r[f.s])||0):0})).filter(r=>r.b&&r.n);
+ if(!rows.length)return note('ردیف معتبری برای ارسال نبود',5000);
+ shopSyncing=true;let n=0;
+ try{for(let i=0;i<rows.length;i+=300){note('ارسال به فروشگاه… '+fa(Math.min(i+300,rows.length))+' از '+fa(rows.length),60000);
+   n+=Number(await sb('/rest/v1/rpc/shop_import',{method:'POST',auth:true,body:{p_rows:rows.slice(i,i+300)}}))||0}
+  note('به فروشگاه ارسال شد ✓ ('+fa(n)+' کالا؛ گروه‌ها و تصاویر قبلی حفظ شد)',7000)}
+ catch(e){note('خطا در ارسال به فروشگاه: '+err(e),7000)}
+ shopSyncing=false}
+document.addEventListener('click',e=>{if(e.target&&e.target.id==='cgShop')shopSync()});
+
 return {role:()=>role,punch:punchDo,punchSet:punchSet,punchView,perms,ownerView,clerkView,clerkLogin,bind,reset,boot,retry,refresh,sec:secGo,sub:subGo,newOrder:()=>openOrder(),afterLogin:async()=>{role=null;S.loaded=false;S.failed=null;await loadMe()}};
 })();
 
@@ -3655,6 +3678,9 @@ function parseVal(v){if(v&&typeof v==='object')return v;try{return JSON.parse(v)
 /* ---------- لینک‌های امن ---------- */
 const imgOk=u=>{u=str(u).trim();return /^(https?:\/\/|data:image\/(jpeg|png|webp);base64,)/i.test(u)||/^[\w\-./]+\.(png|jpe?g|webp|gif|svg)$/i.test(u)};
 const linkOk=u=>/^(https?:\/\/|tel:|mailto:|sms:)/i.test(str(u).trim());
+const geoOf=b=>{const num=v=>{const n=parseFloat(String(v).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));return isFinite(n)?n:null};
+ let m=str(b.coords).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/٫/g,'.').match(/(-?\d{1,3}(?:\.\d+)?)\s*[,،\s]\s*(-?\d{1,3}(?:\.\d+)?)/);if(!m){const u=str(b.map);m=u.match(/@(-?\d{1,3}\.\d+),(-?\d{1,3}\.\d+)/)||u.match(/[?&](?:q|query|ll|destination|center)=(-?\d{1,3}\.\d+)(?:,|%2C)(-?\d{1,3}\.\d+)/i)||u.match(/!3d(-?\d{1,3}\.\d+)!4d(-?\d{1,3}\.\d+)/)||u.match(/[?&]lat=(-?\d{1,3}\.\d+)&(?:lng|lon)=(-?\d{1,3}\.\d+)/i)}
+ if(!m)return null;const a=num(m[1]),c=num(m[2]);if(a==null||c==null||Math.abs(a)>90||Math.abs(c)>180)return null;return {lat:a,lng:c}};
 const linkUrl=u=>{u=str(u).trim();return /^https?:\/\//i.test(u)?u:''};
 const intl=p=>{const d=normPhone(p);return d.charAt(0)==='0'?'98'+d.slice(1):d};
 function hrefOf(kind,v){
@@ -3703,10 +3729,12 @@ const R={
   if(!L.length)return prev?emptyHint(s,'هنوز شعبه‌ای وارد نشده'):'';
   return head(s)+L.map(b=>{
    const map=linkUrl(b.map),tel=str(b.phone).trim()?hrefOf('phone',b.phone):'';
-   const pc=s.pills===false?'':' pillb',acts=(map?`<a class="action primary${pc}" style="${pc?'--pc:#ffe600;--pt:#111':''}" href="${esc(map)}" target="_blank" rel="noopener noreferrer">📍 مسیریابی</a>`:'')+(tel&&linkOk(tel)?`<a class="action${pc}" style="${pc?'--pc:#1030e8;--pt:#fff':''}" href="${esc(tel)}">📞 تماس با شعبه</a>`:'');
+   const pc=s.pills===false?'':' pillb',rc=hex(s.routeClr)||'#ffe600',cc=hex(s.callClr)||'#1030e8',acts=(map?`<a class="action primary${pc}" style="${pc?'--pc:'+rc+';--pt:'+ptxt(rc):''}" href="${esc(map)}" target="_blank" rel="noopener noreferrer">${esc(s.routeTxt||'📍 مسیریابی')}</a>`:'')+(tel&&linkOk(tel)?`<a class="action${pc}" style="${pc?'--pc:'+cc+';--pt:'+ptxt(cc):''}" href="${esc(tel)}">${esc(s.callTxt||'📞 تماس با شعبه')}</a>`:'');
+   const gp=s.showMap===false?null:geoOf(b),mp=gp?(()=>{const d=0.0035,q=gp.lat+','+gp.lng,nz=/nshn|neshan/i.test(str(b.map))?linkUrl(b.map):'https://neshan.org/maps/@'+gp.lat+','+gp.lng+',16.00z';
+    return `<div class="mapbox"><iframe loading="lazy" title="نقشه" referrerpolicy="no-referrer" src="https://www.openstreetmap.org/export/embed.html?bbox=${gp.lng-d*1.6},${gp.lat-d},${gp.lng+d*1.6},${gp.lat+d}&amp;layer=mapnik&amp;marker=${q}"></iframe><div class="mapact"><a href="${esc(nz)}" target="_blank" rel="noopener noreferrer">باز کردن در نشان</a><a href="https://www.google.com/maps/search/?api=1&amp;query=${q}" target="_blank" rel="noopener noreferrer">باز کردن در گوگل‌مپ</a></div></div>`})():'';
    const ims=[b.img,b.img2,b.img3,b.img4].filter(imgOk),H=Math.min(500,Math.max(80,parseInt(s.imgH)||160)),fit=s.imgFit==='contain'?'contain':'cover';
    const sl=ims.length?`<div class="slides" data-rot="${Math.min(30,Math.max(2,parseInt(s.rot)||4))}" style="height:${H}px;--fit:${fit}">${ims.map((u,j)=>`<img class="si${j?'':' on'}" src="${esc(u)}" alt="" loading="lazy">`).join('')}</div>`:'';
-   return `<article class="branch">${sl}<div class="bd"><div class="branch-top"><h3>${esc(b.name)}</h3>${b.status?`<span class="status">${esc(b.status)}</span>`:''}</div>${b.address?`<p>${esc(b.address)}</p>`:''}${b.hours?`<p>🕒 ${esc(b.hours)}</p>`:''}${acts?`<div class="actions">${acts}</div>`:''}</div></article>`;
+   return `<article class="branch">${sl}<div class="bd"><div class="branch-top"><h3>${esc(b.name)}</h3>${b.status?`<span class="status">${esc(b.status)}</span>`:''}</div>${b.address?`<p>${esc(b.address)}</p>`:''}${b.hours?`<p>🕒 ${esc(b.hours)}</p>`:''}${acts?`<div class="actions">${acts}</div>`:''}${mp}</div></article>`;
   }).join('')+(s.note?`<p class="note">${esc(s.note)}</p>`:'');
  },
  offers(s,prev){
@@ -3733,7 +3761,7 @@ const R={
    <button class="submit" type="submit">${esc(s.btn||'ارسال پیام')}</button>
    <div class="ferr" id="sf-${id}-e" role="alert"></div>${s.note?`<p class="note">${esc(s.note)}</p>`:''}</form>`;
  },
- order(s,prev){return head(s)+`<a class="btnl" href="${prev?'#':'store.html'}"${prev?' onclick="return false"':''}>🛒 ${esc(s.btn||'شروع سفارش آنلاین')}</a>`},
+ order(s,prev){const oc=hex(s.btnClr);return head(s)+`<a class="btnl"${oc?` style="background:${oc};color:${ptxt(oc)}"`:''} href="${prev?'#':'store.html'}"${prev?' onclick="return false"':''}>🛒 ${esc(s.btn||'شروع سفارش آنلاین')}</a>`},
  footer(s,prev){if(!s.text)return '';return `<footer class="ft">${esc(s.text)}</footer>`}
 };
 function pageHtml(cfg,prev){
@@ -3838,7 +3866,7 @@ const errMsg=e=>(e&&e.net)?'ارتباط با سرور برقرار نشد.':(e&
 const up=(key,val)=>sb('/rest/v1/settings?on_conflict=key',{method:'POST',auth:true,body:{key,value:val},prefer:'resolution=merge-duplicates,return=minimal'});
 const find=id=>A.D.sections.find(s=>s.id===id);
 const base=()=>location.origin+location.pathname.replace(/index\.html$/,'');
-const LINKS=()=>({shop:base(),panel:base()+'?panel',visit:base()+'?visit'});
+const LINKS=()=>({shop:base()+'?shop',panel:base()+'?panel',visit:base()+'?visit'});
 const statHtml=()=>{
  if(ser(A.D)!==A.saved)return '<span class="sstat warn">تغییرات ذخیره‌نشده</span>';
  if(A.liveSer==='null')return '<span class="sstat warn">هنوز منتشر نشده (مشتری نسخه پیش‌فرض را می‌بیند)</span>';
@@ -3965,17 +3993,17 @@ const ED={
  branches:s=>TH(s)+s.items.map((b,i)=>`<div class="trow">${ihead(s.id,'items',i,s.items.length)}
    ${FI(s.id,'items',i,'name','نام شعبه (خالی = نمایش داده نمی‌شود)',b.name)}${FI(s.id,'items',i,'status','برچسب (مثلاً: شعبه فعال)',b.status)}
    ${FI(s.id,'items',i,'address','آدرس',b.address,{ta:3})}${FI(s.id,'items',i,'hours','ساعت کاری',b.hours)}
-   ${FI(s.id,'items',i,'phone','شماره تماس شعبه',b.phone,{ltr:1})}${FI(s.id,'items',i,'map','لینک نقشه / مسیریابی (نشان، بلد، گوگل‌مپ…)',b.map,{ltr:1,ph:'https://…'})}
+   ${FI(s.id,'items',i,'phone','شماره تماس شعبه',b.phone,{ltr:1})}${FI(s.id,'items',i,'map','لینک نقشه / مسیریابی (نشان، بلد، گوگل‌مپ…)',b.map,{ltr:1,ph:'https://…'})}${FI(s.id,'items',i,'coords','مختصات برای نمایش نقشه (مثلاً 35.7219, 51.3347) — اگر لینک گوگل‌مپ دارای مختصات باشد خودکار خوانده می‌شود',b.coords,{ltr:1,ph:'35.7219, 51.3347'})}
    ${IMG(s.id,'items',i,'img','تصویر شعبه (اختیاری)',b.img)}${IMG(s.id,'items',i,'img2','تصویر دوم (اختیاری، چرخشی)',b.img2)}${IMG(s.id,'items',i,'img3','تصویر سوم (اختیاری)',b.img3)}${IMG(s.id,'items',i,'img4','تصویر چهارم (اختیاری)',b.img4)}</div>`).join('')
   +`<button class="btn ghost small" type="button" onclick="SHOP.iadd('${s.id}','items')">+ افزودن شعبه</button>`+F(s.id,'note','یادداشت زیر شعب (اختیاری)',s.note)
-  +`<h3 style="margin-top:14px">اندازه قاب تصویر</h3>`+F(s.id,'imgH','ارتفاع قاب تصویر (پیکسل، ۸۰ تا ۵۰۰؛ پیش‌فرض ۱۶۰)',s.imgH||160,{ltr:1})+`<label>نحوه جاگیری تصویر</label>`+SEL(`SHOP.at('${s.id}','',0,'imgFit',this.value)`,s.imgFit||'cover',[['cover','پر کردن قاب (برش لبه‌ها)'],['contain','نمایش کامل تصویر (بدون برش)']])+F(s.id,'rot','فاصله چرخش تصاویر (ثانیه، ۲ تا ۳۰)',s.rot||4,{ltr:1})+`<label class="chk"><input type="checkbox" ${s.pills===false?'':'checked'} onchange="SHOP.at('${s.id}','',0,'pills',this.checked)"> دکمه‌های رنگی مسیریابی و تماس</label>`,
+  +`<h3 style="margin-top:14px">دکمه‌های بزرگ شعب و نقشه</h3>`+F(s.id,'routeTxt','متن دکمهٔ مسیریابی',s.routeTxt||'📍 مسیریابی')+`<label>رنگ دکمهٔ مسیریابی (در حالت دکمه رنگی)</label><input type="color" class="clr" value="${hex(s.routeClr)||'#ffe600'}" oninput="SHOP.at('${s.id}','',0,'routeClr',this.value)">`+F(s.id,'callTxt','متن دکمهٔ تماس',s.callTxt||'📞 تماس با شعبه')+`<label>رنگ دکمهٔ تماس (در حالت دکمه رنگی)</label><input type="color" class="clr" value="${hex(s.callClr)||'#1030e8'}" oninput="SHOP.at('${s.id}','',0,'callClr',this.value)">`+`<label class="chk"><input type="checkbox" ${s.showMap===false?'':'checked'} onchange="SHOP.at('${s.id}','',0,'showMap',this.checked)"> نمایش نقشهٔ مستطیلی زیر مسیریابی (در صورت وجود مختصات)</label>`+`<h3 style="margin-top:14px">اندازه قاب تصویر</h3>`+F(s.id,'imgH','ارتفاع قاب تصویر (پیکسل، ۸۰ تا ۵۰۰؛ پیش‌فرض ۱۶۰)',s.imgH||160,{ltr:1})+`<label>نحوه جاگیری تصویر</label>`+SEL(`SHOP.at('${s.id}','',0,'imgFit',this.value)`,s.imgFit||'cover',[['cover','پر کردن قاب (برش لبه‌ها)'],['contain','نمایش کامل تصویر (بدون برش)']])+F(s.id,'rot','فاصله چرخش تصاویر (ثانیه، ۲ تا ۳۰)',s.rot||4,{ltr:1})+`<label class="chk"><input type="checkbox" ${s.pills===false?'':'checked'} onchange="SHOP.at('${s.id}','',0,'pills',this.checked)"> دکمه‌های رنگی مسیریابی و تماس</label>`,
  offers:s=>TH(s)+s.items.map((o,i)=>`<div class="trow">${ihead(s.id,'items',i,s.items.length)}
    ${FI(s.id,'items',i,'badge','برچسب (مثلاً: ویژه)',o.badge)}${FI(s.id,'items',i,'title','عنوان (خالی = نمایش داده نمی‌شود)',o.title)}
    ${FI(s.id,'items',i,'text','توضیح',o.text,{ta:3})}${IMG(s.id,'items',i,'img','تصویر (اختیاری)',o.img)}
    ${FI(s.id,'items',i,'link','لینک (اختیاری)',o.link,{ltr:1,ph:'https://…'})}${FI(s.id,'items',i,'linkText','متن دکمه لینک',o.linkText)}</div>`).join('')
   +`<button class="btn ghost small" type="button" onclick="SHOP.iadd('${s.id}','items')">+ افزودن پیشنهاد</button>`,
  text:s=>TH(s)+F(s.id,'body','متن',s.body,{ta:7}),
- order:s=>TH(s)+F(s.id,'btn','متن دکمه',s.btn)+F(s.id,'orderName','نام مسئول سفارش‌گیری',s.orderName)+F(s.id,'orderPhone','شماره مسئول سفارش‌گیری',s.orderPhone,{ltr:1})+F(s.id,'botUrl','لینک بات فروشگاه (بله یا تلگرام)',s.botUrl,{ltr:1,ph:'https://ble.ir/…'})+`<p class="muted">کاتالوگ قابل سفارش را از پنل: «کالا ← انتشار برای مشتری» منتشر کنید.</p>`,
+ order:s=>TH(s)+F(s.id,'btn','متن دکمه',s.btn)+`<label>رنگ دکمهٔ بزرگ سفارش (خالی = رنگ پیش‌فرض)</label><input type="color" class="clr" value="${hex(s.btnClr)||'#2a6cf0'}" oninput="SHOP.at('${s.id}','',0,'btnClr',this.value)">`+F(s.id,'orderName','نام مسئول سفارش‌گیری',s.orderName)+F(s.id,'orderPhone','شماره مسئول سفارش‌گیری',s.orderPhone,{ltr:1})+F(s.id,'botUrl','لینک بات فروشگاه (بله یا تلگرام)',s.botUrl,{ltr:1,ph:'https://ble.ir/…'})+`<p class="muted">کاتالوگ قابل سفارش را از پنل: «کالا ← انتشار برای مشتری» منتشر کنید.</p>`,
  form:s=>TH(s)+F(s.id,'topics','موضوع‌های قابل انتخاب (هر موضوع در یک خط؛ خالی = بدون انتخاب موضوع)',s.topics,{ta:6})
   +F(s.id,'btn','متن دکمه',s.btn)+F(s.id,'note','یادداشت زیر فرم (اختیاری)',s.note)
   +`<label>پیام مشتری چگونه به شما برسد؟</label>`+SEL(`SHOP.at('${s.id}','',0,'mode',this.value,1)`,s.mode||'channel',[['channel','باز شدن پیام‌رسان (بدون نیاز به دیتابیس)'],['inbox','صندوق پیام داخلی (نیازمند جدول، تب «پیام‌های مشتریان»)']])

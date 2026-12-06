@@ -127,10 +127,10 @@ function topbar(){const t=$('#tb');
   t.innerHTML=`<button class="ib" data-back>✕</button><div><div class="ttl">${T[0]}</div><div class="sub">${T[1]}</div></div>`}}
 function draw(){topbar();bars();({home,cats,list,cart:cartPage,checkout,done,orders,track})[V.name]()}
 /* ---------- خانه / دسته‌ها ---------- */
-let homeItems=[];const paintHome=()=>{if($('#hl'))$('#hl').innerHTML=homeItems.map(pcard).join('')};
+let homeItems=[];const paintHome=()=>{if($('#hl'))$('#hl').innerHTML=homeItems.map(pcard).join('');const h=$('#hh');if(h){h.style.display=homeItems.length?'':'none';$('#hl').style.display=homeItems.length?'':'none'}};
 function tiles(){return `<div class="tiles">${groups.map((g,i)=>`<button class="tile" data-g="${i}"><b>${E(g.g)}</b><div class="im">${g.img?`<img loading="lazy" src="${E(g.img)}" alt="" onerror="this.replaceWith('🛍')">`:'🛍'}</div></button>`).join('')}</div>`}
-function home(){$('#v').innerHTML=`<h2 class="sec" style="margin-top:4px">دسته‌بندی‌ها</h2>${tiles()}<h2 class="sec">پیشنهاد ویژه</h2><div id="hl" class="grid"></div><div class="pg"><button class="btn sec sm" data-allp>مشاهده همه کالاها</button></div>`;
- rpc('shop_search',{p_q:'',p_g1:'',p_g2:'',p_page:0,p_per:10,p_sort:'discount'}).then(d=>{homeItems=d.items;if(V.name==='home')paintHome()}).catch(()=>{})}
+function home(){$('#v').innerHTML=`<h2 class="sec" style="margin-top:4px">دسته‌بندی‌ها</h2>${tiles()}<h2 class="sec" id="hh">🔥 تخفیف‌های ویژه <small class="muted" style="font-weight:400">(بیشترین درصد تخفیف)</small></h2><div id="hl" class="hs"></div><div class="pg"><button class="btn sec sm" data-allp>مشاهده همه کالاها</button></div>`;
+ rpc('shop_deals',{p_n:20}).catch(()=>rpc('shop_search',{p_q:'',p_g1:'',p_g2:'',p_page:0,p_per:20,p_sort:'discount'}).then(d=>d.items)).then(d=>{homeItems=Array.isArray(d)?d:[];if(V.name==='home')paintHome()}).catch(()=>{})}
 function cats(){$('#v').innerHTML=`<h2 class="sec" style="margin-top:4px">دسته‌بندی‌ها</h2>${tiles()}`}
 function openGroup(i){const g=groups[i];ctx={q:'',g:g.g,g2:'',sort:'',page:0,total:0};go({name:'list'})}
 /* ---------- لیست کالا ---------- */
