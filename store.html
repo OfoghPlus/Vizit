@@ -41,7 +41,7 @@ h2.sec{font-size:17px;margin:18px 0 10px}
 .line .in{flex:1;min-width:0}.line .in h5{margin:0 0 4px;font-size:13px;font-weight:600;line-height:1.6}
 .qty{display:inline-flex;align-items:center;background:#f1f3f5;border-radius:22px}.qty button{width:34px;height:34px;font-size:18px;color:var(--c)}.qty b{min-width:26px;text-align:center}
 .inv>div{display:flex;justify-content:space-between;padding:9px 0}.inv .gain{background:#dcf7e8;color:var(--ok);margin:0 -12px;padding:9px 12px}.inv .tot{font-weight:800;border-top:1px solid var(--ln)}
-.sold{display:block;text-align:center;margin:6px 0;padding:5px;border-radius:8px;background:#e5e7eb;color:#6b7280;font-size:12px;font-weight:700}.hs{display:flex;gap:10px;overflow:auto;margin:0 -12px;padding:4px 12px}.hs .p{min-width:140px;max-width:140px}
+.oldtag{font-weight:800;font-size:12px;color:#b45309;background:#fff4e0;border-radius:6px;padding:2px 6px;display:inline-block;margin-top:3px}.sold{display:block;text-align:center;margin:6px 0;padding:5px;border-radius:8px;background:#e5e7eb;color:#6b7280;font-size:12px;font-weight:700}.stp{display:flex;gap:6px;margin:4px 0 10px}.stp div{flex:1;text-align:center;font-size:12px;color:var(--m);opacity:.6}.stp b{display:block;margin:0 auto 3px;width:26px;height:26px;border-radius:50%;background:#dfe3ea;color:#fff;line-height:26px}.stp .on{opacity:1;color:var(--c);font-weight:800}.stp .on b{background:var(--c)}.stp .dn{opacity:1}.stp .dn b{background:#22a35a}.opt{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--ln);border-radius:12px;padding:10px;margin:8px 0;cursor:pointer}.opt.sel{border-color:var(--c);background:#f3f6ff}.opt small{display:block;color:var(--m);font-size:12px;margin-top:2px}.hs{display:flex;gap:10px;overflow:auto;margin:0 -12px;padding:4px 12px}.hs .p{min-width:140px;max-width:140px}
 .fix{position:fixed;bottom:0;right:0;left:0;z-index:37;background:#fff;padding:10px 14px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -2px 10px #0002;display:flex;align-items:center;gap:12px}.fix .tt{flex:none}.fix .tt small{display:block;color:var(--m);font-size:12px}
 .err{color:var(--bad);font-size:13px;margin:6px 0}.ok{color:var(--ok)}.muted{color:var(--m);font-size:13px}
 .f{display:grid;gap:10px}.pay{border:1px dashed var(--c);border-radius:14px;padding:10px;margin:8px 0;background:var(--c2)}.pay code{direction:ltr;display:block;font-size:17px;letter-spacing:1px;word-break:break-all}
@@ -106,15 +106,15 @@ let cart=LS.g('shop_cart2',{}),note=LS.g('shop_note',''),cust=LS.g('shop_cust',{
 const cnt=()=>Object.values(cart).reduce((a,x)=>a+x.q,0),sum=()=>Object.values(cart).reduce((a,x)=>a+x.p*x.q,0),cons=()=>Object.values(cart).reduce((a,x)=>a+(x.cp||x.p)*x.q,0);
 const saveCart=()=>LS.s('shop_cart2',cart);
 let V={name:'home'},hist=[],groups=[],cur={},ctx={q:'',g:'',g2:'',sort:'',page:0,total:0},cfg={pay:null,contacts:{phones:[],bale:'',bot:''}},seq=0;
-async function go(v,push=true){if(v.name==='cart'||v.name==='checkout')await syncCart();if(push)hist.push(V);V=v;history.pushState({i:hist.length},'');draw();scrollTo(0,0)}
+function go(v,push=true){if(push)hist.push(V);V=v;history.pushState({i:hist.length},'');draw();scrollTo(0,0);if(v.name==='cart'||v.name==='checkout')syncCart().then(ch=>{if(ch&&V===v)draw()})}
 function back(){if(hist.length){V=hist.pop();draw()}else{V={name:'home'};draw()}}
 window.addEventListener('popstate',()=>{if(hist.length){V=hist.pop();draw()}});
 const disc=(p,cp)=>cp>p?Math.round((cp-p)*100/cp):0;
 function pcard(x){const q=cart[x.b]?.q||0,d=disc(x.p,x.cp);cur[x.b]=x;
  return `<div class="p">${d?`<span class="dis">٪${fa(d)}</span>`:''}<div class="im">${x.i&&/^https?:/.test(x.i)?`<img loading="lazy" src="${E(x.i)}" alt="" onerror="this.replaceWith('📦')">`:'📦'}</div>
  ${x.s<=0?'<span class="sold">ناموجود</span>':q?`<div class="step"><button data-pl="${E(x.b)}">+</button><b>${fa(q)}</b><button data-mi="${E(x.b)}">${q===1?'🗑':'−'}</button></div>`:`<button class="add" data-pl="${E(x.b)}">+</button>`}
- <h4>${E(x.n)}</h4><div class="pr">${tm(x.p)} <small>تومان</small></div><div class="old">${x.cp>x.p?tm(x.cp):''}</div></div>`}
-function setQ(b,q){const x=cur[b]||cart[b];if(!x)return;const mx=x.s??9999;if(q>mx){toast('حداکثر موجودی: '+fa(mx));q=mx}if(q<=0)delete cart[b];else cart[b]={b,n:x.n,p:x.p,cp:x.cp||0,s:mx,i:x.i||'',q};saveCart();refresh()}
+ <h4>${E(x.n)}</h4><div class="pr">${tm(x.p)} <small>تومان</small></div><div class="old">${x.cp>x.p&&!x.o?tm(x.cp):''}</div>${x.o?'<div class="oldtag">قیمت قدیم</div>':''}</div>`}
+function setQ(b,q){const x=cur[b]||cart[b];if(!x)return;const mx=x.s??9999;if(q>mx){toast('حداکثر موجودی: '+fa(mx));q=mx}if(q<=0)delete cart[b];else cart[b]={b,n:x.n,p:x.p,cp:x.cp||0,o:!!x.o,s:mx,i:x.i||'',q};saveCart();refresh()}
 let tt;function toast(m){let e=$('#toast');if(!e){e=document.createElement('div');e.id='toast';e.style.cssText='position:fixed;top:70px;right:50%;transform:translateX(50%);background:#1d2430;color:#fff;padding:8px 16px;border-radius:20px;z-index:99;font-size:13px';document.body.appendChild(e)}e.textContent=m;e.style.display='block';clearTimeout(tt);tt=setTimeout(()=>e.style.display='none',1800)}
 function refresh(){if(V.name==='list')paintList();else if(V.name==='cart')cartPage();else if(V.name==='home')paintHome();bars()}
 function bars(){const c=$('#cbar'),show=cnt()>0&&['home','list','cats'].includes(V.name);c.classList.toggle('hide',!show);if(show)c.innerHTML=`<span>مشاهده سبد<i>${fa(cnt())}</i></span><span>${T(sum())}</span>`;
@@ -150,13 +150,13 @@ let syncing=false;
 async function syncCart(){const ks=Object.keys(cart);if(!ks.length||syncing)return false;syncing=true;let ch=false;
  try{const d=await rpc('shop_prices',{p_barcodes:ks});const m={};d.forEach(x=>m[x.b]=x);
   ks.forEach(k=>{const x=m[k],c=cart[k];if(!x||!x.a||x.s<=0){delete cart[k];ch=true;return}
-   if(x.p!==c.p||(x.cp||0)!==(c.cp||0)){c.p=x.p;c.cp=x.cp;ch=true}if(x.s!==c.s){c.s=x.s;if(c.q>x.s){c.q=x.s;ch=true}}});
+   if(x.p!==c.p||(x.cp||0)!==(c.cp||0)||!!x.o!==!!c.o){c.p=x.p;c.cp=x.cp;c.o=!!x.o;ch=true}if(x.s!==c.s){c.s=x.s;if(c.q>x.s){c.q=x.s;ch=true}}});
   if(ch){saveCart();toast('قیمت یا موجودی برخی کالاها تغییر کرده است')}}catch(e){}syncing=false;return ch}
 async function cartPage(){const L=Object.values(cart);
  if(!L.length){$('#v').innerHTML='<div class="box" style="text-align:center;padding:40px 12px"><div style="font-size:50px">🛒</div><p>سبد خرید شما خالی است.</p><button class="btn sm" data-home>شروع خرید</button></div>';$('#fixed')?.remove();return}
  const gain=cons()-sum();
  $('#v').innerHTML=`<div class="box"><div class="row"><b>کالاهای سبد (${fa(cnt())} کالا)</b><button class="muted" style="margin-right:auto" data-clear>حذف همه</button></div>
- ${L.map(x=>`<div class="line"><div class="im">${x.i&&/^https?:/.test(x.i)?`<img src="${E(x.i)}" alt="" onerror="this.replaceWith('📦')">`:'📦'}</div><div class="in"><h5>${E(x.n)}</h5><div class="pr">${tm(x.p)} <small>تومان</small> ${x.cp>x.p?`<span class="dis" style="position:static;display:inline-block">٪${fa(disc(x.p,x.cp))}</span> <span class="old" style="display:inline">${tm(x.cp)}</span>`:''}</div>
+ ${L.map(x=>`<div class="line"><div class="im">${x.i&&/^https?:/.test(x.i)?`<img src="${E(x.i)}" alt="" onerror="this.replaceWith('📦')">`:'📦'}</div><div class="in"><h5>${E(x.n)}</h5><div class="pr">${tm(x.p)} <small>تومان</small> ${x.cp>x.p&&!x.o?`<span class="dis" style="position:static;display:inline-block">٪${fa(disc(x.p,x.cp))}</span> <span class="old" style="display:inline">${tm(x.cp)}</span>`:''}${x.o?' <span class="oldtag">قیمت قدیم</span>':''}</div>
  <div class="qty" style="margin-top:6px"><button data-pl="${E(x.b)}">+</button><b>${fa(x.q)}</b><button data-mi="${E(x.b)}">${x.q===1?'🗑':'−'}</button></div> <button class="muted" data-rm="${E(x.b)}" style="margin-right:10px">حذف</button></div></div>`).join('')}</div>
  <div class="box"><b>یادت نره!</b><div class="hs" id="sg"></div></div>
  <div class="box"><label class="muted">افزودن یادداشت برای فروشگاه</label><textarea id="nt" rows="2" maxlength="500" placeholder="مثلاً: تاریخ ارسال، توضیحات بسته‌بندی…">${E(note)}</textarea></div>
@@ -166,29 +166,39 @@ async function cartPage(){const L=Object.values(cart);
 function fixbar(h){let f=$('#fixed');if(!f){f=document.createElement('div');f.id='fixed';f.className='fix';document.body.appendChild(f)}f.innerHTML=h}
 const rmfix=()=>$('#fixed')?.remove();
 /* ---------- تکمیل سفارش ---------- */
+let ck={step:1,ship:-1,pay:-1};
+const shipList=()=>{const m=((cfg.ship&&cfg.ship.methods)||[]).filter(x=>x&&x.title);return m.length?m:[{title:'تحویل حضوری از فروشگاه',desc:'بدون هزینه؛ پس از تأیید سفارش مراجعه کنید.'},{title:'ارسال با پیک / باربری',desc:'هزینه و زمان ارسال پس از تأیید سفارش توسط فروشگاه اعلام می‌شود.'}]};
+const payList=()=>{const m=((cfg.pay&&cfg.pay.methods)||[]).map((x,i)=>({i,title:x.title||(x.type==='card'?'کارت به کارت':'پرداخت آنلاین'),desc:x.type==='card'?'شمارهٔ کارت پس از ثبت سفارش نمایش داده می‌شود.':'لینک پرداخت پس از ثبت سفارش نمایش داده می‌شود.'}));m.push({i:-2,title:'پرداخت هنگام تحویل / هماهنگی با فروشگاه',desc:'پرداخت پس از تأیید و هماهنگی با فروشگاه انجام می‌شود.'});return m};
+const isPickup=i=>/حضوری|مراجعه|فروشگاه/.test((shipList()[i]||{}).title||'');
+function stepper(){const S=['مشخصات مشتری','شرایط ارسال','پرداخت و تأیید'];return `<div class="stp">${S.map((t,i)=>`<div class="${ck.step===i+1?'on':ck.step>i+1?'dn':''}"><b>${fa(i+1)}</b><span>${t}</span></div>`).join('')}</div>`}
 function checkout(){if(!cnt()){V={name:'cart'};return draw()}
- const c=cust,ct=cfg.contacts;
- $('#v').innerHTML=`<div class="box f"><b>مشخصات تحویل</b><input id="cn" placeholder="نام و نام خانوادگی" maxlength="100" value="${E(c.n||'')}"><input id="cp" type="tel" inputmode="tel" placeholder="شماره موبایل" value="${E(c.p||'')}"><textarea id="ca" rows="3" maxlength="500" placeholder="آدرس کامل تحویل">${E(c.a||'')}</textarea>
- <input id="hp" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px"><div class="err" id="ce"></div></div>
- <div class="box inv"><div><span>تعداد کالا</span><span>${fa(cnt())}</span></div><div class="tot"><span>مبلغ قابل پرداخت</span><span>${T(sum())}</span></div></div>
- <div class="box muted">پرداخت پس از تأیید سفارش، با لینک یا کارت‌به‌کارت انجام می‌شود. ${ct.phones.length?'پشتیبانی: '+ct.phones.map(p=>`<a href="tel:${E(p)}">${E(p)}</a>`).join(' · '):''}${ct.bale?` · <a href="${E(ct.bale)}" rel="noopener">بله</a>`:''}${ct.bot?` · <a href="${E(ct.bot)}" rel="noopener">ربات فروشگاه</a>`:''}</div>`;
- fixbar(`<div class="tt"><small>جمع</small><b>${T(sum())}</b></div><button class="btn" id="co">ثبت نهایی سفارش</button>`)}
+ const c=cust,ct=cfg.contacts;let h=stepper(),bt='';
+ if(ck.step===1){h+=`<div class="box f"><b>مشخصات مشتری</b><input id="cn" placeholder="نام و نام خانوادگی" maxlength="100" value="${E(c.n||'')}"><input id="cp" type="tel" inputmode="tel" placeholder="شماره موبایل (مثلاً 09121234567)" value="${E(c.p||'')}"><textarea id="ca" rows="3" maxlength="500" placeholder="آدرس کامل تحویل (برای تحویل حضوری اختیاری است)">${E(c.a||'')}</textarea><input id="hp" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px"><div class="err" id="ce"></div></div>`;bt=`<button class="btn" data-ck="2">ادامه: شرایط ارسال</button>`}
+ else if(ck.step===2){h+=`<div class="box"><b>شرایط ارسال</b>${shipList().map((m,i)=>`<label class="opt ${ck.ship===i?'sel':''}"><input type="radio" name="sh" data-sh="${i}" ${ck.ship===i?'checked':''}><span><b>${E(m.title)}</b><small>${E(m.desc||'')}</small></span></label>`).join('')}<div class="err" id="ce"></div></div>`;bt=`<button class="btn sec" data-ck="1">بازگشت</button><button class="btn" data-ck="3">ادامه: پرداخت</button>`}
+ else{h+=`<div class="box"><b>روش پرداخت</b>${payList().map(m=>`<label class="opt ${ck.pay===m.i?'sel':''}"><input type="radio" name="py" data-py="${m.i}" ${ck.pay===m.i?'checked':''}><span><b>${E(m.title)}</b><small>${E(m.desc)}</small></span></label>`).join('')}</div>
+ <div class="box inv"><b>خلاصهٔ سفارش</b><div><span>تحویل‌گیرنده</span><span>${E(c.n)} — ${E(c.p)}</span></div><div><span>ارسال</span><span>${E((shipList()[ck.ship]||{}).title||'—')}</span></div><div><span>تعداد کالا</span><span>${fa(cnt())}</span></div><div class="tot"><span>مبلغ قابل پرداخت</span><span>${T(sum())}</span></div></div><div class="box muted">قیمت نهایی پس از تأیید فروشگاه معتبر است. ${ct.phones.length?'پشتیبانی: '+ct.phones.map(p=>`<a href="tel:${E(p)}">${E(p)}</a>`).join(' · '):''}${ct.bale?` · <a href="${E(ct.bale)}" rel="noopener">بله</a>`:''}</div><div class="err" id="ce"></div>`;bt=`<button class="btn sec" data-ck="2">بازگشت</button><button class="btn" id="co">ثبت نهایی سفارش</button>`}
+ $('#v').innerHTML=h;fixbar(`<div class="tt"><small>جمع</small><b>${T(sum())}</b></div>${bt}`)}
+function ckStep(n){const err=m=>{const e=$('#ce');if(e)e.textContent=m;return false};
+ if(ck.step===1&&n>1){const hp=$('#hp');if(hp&&hp.value)return;const nm=$('#cn').value.trim(),ph=dig($('#cp').value).trim(),ad=$('#ca').value.trim();
+  if(nm.length<3)return err('نام و نام خانوادگی را وارد کنید');if(!/^0?9\d{9}$/.test(ph)&&ph.replace(/\D/g,'').length<10)return err('شمارهٔ موبایل معتبر وارد کنید');
+  cust={n:nm,p:ph,a:ad};LS.s('shop_cust',cust)}
+ if(ck.step===2&&n>2){if(ck.ship<0)return err('یک روش ارسال انتخاب کنید');if(!isPickup(ck.ship)&&(cust.a||'').length<8){ck.step=1;checkout();return err('برای ارسال، آدرس کامل لازم است')}}
+ ck.step=n;checkout();scrollTo(0,0)}
 const dig=s=>String(s).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
-async function place(){if($('#hp').value)return;const b=$('#co');$('#ce').textContent='';b.disabled=true;
- cust={n:$('#cn').value.trim(),p:dig($('#cp').value).trim(),a:$('#ca').value.trim()};LS.s('shop_cust',cust);
- try{const items=Object.values(cart);const r=await rpc('shop_place_order',{p_name:cust.n,p_phone:cust.p,p_addr:cust.a,p_note:note,p_items:items.map(x=>({b:x.b,q:x.q}))});
+async function place(){const b=$('#co');$('#ce').textContent='';if(ck.pay===-1){$('#ce').textContent='روش پرداخت را انتخاب کنید';return}b.disabled=true;
+ try{const items=Object.values(cart);const r=await rpc('shop_place_order',{p_name:cust.n,p_phone:cust.p,p_addr:cust.a,p_note:'ارسال: '+((shipList()[ck.ship]||{}).title||'-')+' | پرداخت: '+((payList().find(x=>x.i===ck.pay)||{}).title||'-')+(note?' | '+note:''),p_items:items.map(x=>({b:x.b,q:x.q}))});
   myOrders.unshift({no:r.no,p:cust.p,t:r.total,at:Date.now()});myOrders=myOrders.slice(0,30);LS.s('shop_orders',myOrders);
-  cart={};saveCart();note='';LS.s('shop_note','');hist=[];V={name:'done',r,items,c:cust};history.pushState({},'');draw()}
+  cart={};saveCart();note='';LS.s('shop_note','');hist=[];V={name:'done',r,items,c:cust,pay:ck.pay,ship:(shipList()[ck.ship]||{}).title||''};ck={step:1,ship:-1,pay:-1};history.pushState({},'');draw()}
  catch(e){$('#ce').textContent=e.message;b.disabled=false}}
 /* ---------- ثبت شد + پرداخت ---------- */
-function payHtml(r){const P=cfg.pay;if(!P||!(P.methods||[]).length)return '';
+function payHtml(r,sel){const P=cfg.pay;if(sel===-2)return '<div class="box noprint"><b>پرداخت</b><p class="muted">پرداخت پس از تأیید و هماهنگی با فروشگاه انجام می‌شود.</p></div>';if(!P||!(P.methods||[]).length)return '';
  return `<div class="box noprint"><b>پرداخت آنلاین</b><p class="muted">${E(P.text||'مبلغ را با یکی از روش‌های زیر پرداخت کنید و رسید را برای فروشگاه بفرستید.')}</p>`+P.methods.map((m,i)=>{
   if(m.type==='card')return `<div class="pay"><b>${E(m.title||'کارت به کارت')}</b><code>${E(m.value)}</code><div class="muted">${E(m.owner||'')}</div><button class="btn sm" data-copy="${E(m.value)}">کپی شماره کارت</button></div>`;
   const u=String(m.value||'');let qr='';try{if(new TextEncoder().encode(u).length<=106)qr=`<div style="margin-top:8px">${qrSvg(u,150)}</div>`}catch(e){}
-  return `<div class="pay"><b>${E(m.title||'پرداخت آنلاین')}</b><div class="muted">${E(m.owner||'')}</div><a class="btn sm" href="${E(u)}" target="_blank" rel="noopener">پرداخت با لینک</a>${qr}</div>`}).join('')+'</div>'}
+  return `<div class="pay"><b>${E(m.title||'پرداخت آنلاین')}</b><div class="muted">${E(m.owner||'')}</div><a class="btn sm" href="${E(u)}" target="_blank" rel="noopener">پرداخت با لینک</a>${qr}</div>`}).filter((x,i)=>sel==null||sel<0||i===sel).join('')+'</div>'}
 function done(){rmfix();const {r,items,c}=V;
  $('#v').innerHTML=`<div id="inv" class="box"><h3 class="ok" style="margin:0 0 6px">✓ سفارش شما ثبت شد</h3><p>شماره سفارش: <b>${fa(r.no)}</b></p><p class="muted">${E(c.n)} — ${E(c.p)}<br>${E(c.a)}</p>
- ${items.map(x=>`<div class="line"><div class="in"><h5>${E(x.n)}</h5><span class="muted">${fa(x.q)} × ${T(x.p)}</span></div></div>`).join('')}<div class="inv"><div class="tot"><span>جمع (پیش‌فاکتور)</span><span>${T(r.total)}</span></div></div><p class="muted">قیمت نهایی پس از تأیید فروشگاه معتبر است.</p></div>${payHtml(r)}
+ ${items.map(x=>`<div class="line"><div class="in"><h5>${E(x.n)}</h5><span class="muted">${fa(x.q)} × ${T(x.p)}</span></div></div>`).join('')}<div class="inv"><div class="tot"><span>جمع (پیش‌فاکتور)</span><span>${T(r.total)}</span></div></div><p class="muted">قیمت نهایی پس از تأیید فروشگاه معتبر است.</p></div><div class="box"><span class="muted">ارسال: ${E(V.ship||'—')}</span></div>${payHtml(r,V.pay)}
  <div class="row noprint"><button class="btn sec" onclick="print()">چاپ پیش‌فاکتور</button><button class="btn" data-home>بازگشت به فروشگاه</button></div>`}
 /* ---------- سفارش‌ها ---------- */
 const STS={new:'ثبت‌شده',confirmed:'تأیید شده',preparing:'در حال آماده‌سازی',sent:'ارسال شد',done:'تحویل شد',canceled:'لغو شد'};
@@ -207,20 +217,21 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,a,[
  else if(d.g!==undefined&&t.classList.contains('tile'))openGroup(+d.g);
  else if('allp' in d){ctx={q:'',g:'',g2:'',sort:'',page:0,total:0};go({name:'list'})}
  else if(d.sub!==undefined){ctx.g2=d.sub;ctx.page=0;list()}
- else if(d.nv){rmfix();hist=[];if(d.nv==='cart')await syncCart();V={name:d.nv};history.pushState({},'');draw();scrollTo(0,0)}
+ else if(d.nv){rmfix();hist=[];V={name:d.nv};history.pushState({},'');draw();scrollTo(0,0);if(d.nv==='cart')syncCart().then(ch=>{if(ch&&V.name==='cart')draw()})}
  else if('home' in d){rmfix();hist=[];V={name:'home'};draw()}
  else if('checkout' in d){note=($('#nt')?.value||'');LS.s('shop_note',note);go({name:'checkout'})}
  else if(t.id==='co')place();
+ else if(d.ck){ckStep(+d.ck)}
  else if(t.id==='tg'){const n=$('#tn').value,p=dig($('#tp').value);if(n&&p)go({name:'track',no:n,ph:p})}
  else if(d.copy){navigator.clipboard?.writeText(d.copy).then(()=>toast('کپی شد ✓'))}
  else if(t.id==='pv'){ctx.page--;load();scrollTo(0,0)}else if(t.id==='nx'){ctx.page++;load();scrollTo(0,0)}
  else{const o=t.closest('[data-ord]');if(o&&t.tagName==='BUTTON')go({name:'track',no:o.dataset.ord,ph:o.dataset.ph})}});
 $('#cbar').onclick=()=>go({name:'cart'});
 document.addEventListener('input',e=>{if(e.target.id==='q'){clearTimeout(window._dt);window._dt=setTimeout(()=>{ctx.q=e.target.value;ctx.page=0;if(V.name!=='list'){ctx={...ctx,g:'',g2:''};go({name:'list'})}else load()},400)}if(e.target.id==='nt'){note=e.target.value;LS.s('shop_note',note)}});
-document.addEventListener('change',e=>{if(e.target.id==='srt'){ctx.sort=e.target.value;ctx.page=0;load()}});
+document.addEventListener('change',e=>{if(e.target.dataset.sh!==undefined){ck.ship=+e.target.dataset.sh;checkout();return}if(e.target.dataset.py!==undefined){ck.pay=+e.target.dataset.py;checkout();return}if(e.target.id==='srt'){ctx.sort=e.target.value;ctx.page=0;load()}});
 /* ---------- شروع ---------- */
 (async()=>{draw();
  try{groups=await rpc('shop_groups');if(['home','cats'].includes(V.name))draw()}catch(e){}
- cfg.pay=await setting('shop_pay');
+ cfg.pay=await setting('shop_pay');cfg.ship=await setting('shop_ship');
  const c=await setting('shop_live');if(c){(c.sections||[]).forEach(s=>{if(s.enabled===false)return;(s.items||[]).forEach(it=>{if(it.kind==='phone'&&it.value)cfg.contacts.phones.push(String(it.value));if(it.kind==='bale'&&it.value&&!cfg.contacts.bale){const v=String(it.value);cfg.contacts.bale=/^https?:/.test(v)?v:'https://ble.ir/'+v.replace(/^@/,'')}});if(s.type==='order'&&s.botUrl&&/^https?:/.test(s.botUrl))cfg.contacts.bot=s.botUrl})}})();
 </script></body></html>
