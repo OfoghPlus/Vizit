@@ -1575,13 +1575,13 @@ async function loadMe(){
   if(a&&a.length){me=a[0];role=a[0].active===false?'inactive':a[0].role;setupNeeded=false}
   else{me={name:'مدیر',perms:[]};role='legacy';setupNeeded=true}}
  catch(e){if(e&&e.status===401){clearSession();role=null;me=null}else{me={name:'مدیر',perms:[]};role='legacy';setupNeeded=true}}
- roleLoading=false}
+ roleLoading=false;setTimeout(forceCheck,0)}
 async function createStaff(name,username,password,pp){
  if(!/^[a-z0-9._-]{3,30}$/i.test(username))throw new Error('نام کاربری: حداقل ۳ حرف انگلیسی/عدد (بدون فاصله)');
  if(password.length<6)throw new Error('رمز عبور حداقل ۶ کاراکتر باشد');
  let d;try{d=await sb('/auth/v1/signup',{method:'POST',body:{email:username.toLowerCase()+MAILD,password,data:{name}}})}catch(e){throw new Error(e.message||'ساخت کاربر ناموفق')}
  const id=(d&&d.user&&d.user.id)||(d&&d.id);if(!id)throw new Error('شناسه کاربر دریافت نشد؛ در Supabase گزینه Confirm email را خاموش کنید.');
- await sb('/rest/v1/ord_staff',{method:'POST',auth:true,body:{id,name,username:username.toLowerCase(),role:'clerk',active:true,perms:pp||[]},prefer:'return=minimal'})}
+ await sb('/rest/v1/ord_staff',{method:'POST',auth:true,body:{id,name,username:username.toLowerCase(),role:'clerk',active:true,must_change:true,perms:pp||[]},prefer:'return=minimal'})}
 async function changePassword(pw){if(pw.length<6)throw new Error('رمز عبور حداقل ۶ کاراکتر باشد');await sb('/auth/v1/user',{method:'PUT',auth:true,body:{password:pw}})}
 
 const input=(id,label,val='',extra='')=>`<div class="fld"><label for="${id}">${label}</label><input id="${id}" value="${esc(val)}" ${extra}></div>`;
@@ -3505,8 +3505,8 @@ function viewUsers(){return `<div class="card"><h2>مسئولان سفارش</h2
  <form id="uf" autocomplete="off"><div class="row">${input('u_name','نام و نام خانوادگی')}${input('u_user','نام کاربری (انگلیسی)','','dir="ltr"')}${input('u_pass','رمز عبور (حداقل ۸ حرف)','','dir="ltr"')}</div>
  <div class="row" style="margin-top:6px"><b>دسترسی‌ها:</b>${permBoxes([],'name="np"')}</div>
  <div class="row" style="margin-top:10px"><button class="btn" id="u_add">＋ ساخت مسئول جدید</button></div></form></div>
- <div class="card"><h2>فهرست کاربران</h2>${S.staff.map(u=>`<div style="border-bottom:1px solid var(--line);padding:9px 0" data-id="${esc(u.id)}"><div class="row" style="justify-content:space-between"><span><b>${esc(u.name)}</b> <span class="muted" dir="ltr">${esc(u.username||'')}</span> <span class="tag">${u.role==='manager'?'مدیر':'مسئول سفارش'}</span>${u.active===false?' <span class="tag warn">غیرفعال</span>':''}</span>
- <span class="row"><button class="btn sec sm" data-a="pw">تغییر رمز</button>${u.role==='manager'?'':`<button class="btn sec sm" data-a="tg">${u.active===false?'فعال‌سازی':'غیرفعال'}</button><button class="btn red sm" data-a="rm">حذف</button>`}</span></div>
+ <div class="card"><h2>فهرست کاربران</h2>${S.staff.map(u=>`<div style="border-bottom:1px solid var(--line);padding:9px 0" data-id="${esc(u.id)}"><div class="row" style="justify-content:space-between"><span><b>${esc(u.name)}</b> <span class="muted" dir="ltr">${esc(u.username||'')}</span> <span class="tag">${u.role==='manager'?'مدیر':'مسئول سفارش'}</span>${u.active===false?' <span class="tag warn">غیرفعال</span>':''}${u.must_change?' <span class="tag warn">رمز موقت؛ هنوز تغییر نداده</span>':''}</span>
+ <span class="row"><button class="btn sec sm" data-a="pw">تغییر رمز</button>${u.role==='manager'?'':'<button class="btn sec sm" data-a="rs">ریست به موبایل</button>'}${u.role==='manager'?'':`<button class="btn sec sm" data-a="tg">${u.active===false?'✔ فعال‌سازی':'⛔ غیرفعال‌کردن'}</button><button class="btn red sm" data-a="rm">حذف</button>`}</span></div>
  ${u.role==='manager'?'<div class="hint">دسترسی کامل</div>':`<div class="row"><span class="hint">دسترسی‌ها:</span>${permBoxes(u.perms||[],'data-save="1"')}</div>`}</div>`).join('')}</div>`}
 function bindUsers(){
  $('#uf').onsubmit=async e=>{e.preventDefault();$('#u_add').disabled=true;const pp=$$('#uf input[data-p]').filter(x=>x.checked).map(x=>x.dataset.p);
@@ -3514,8 +3514,12 @@ function bindUsers(){
  $$('[data-id]').forEach(el=>{const u=S.staff.find(x=>String(x.id)===el.dataset.id);if(!u)return;
   $$('input[data-save]',el).forEach(cb=>cb.onchange=async()=>{const pp=$$('input[data-p]',el).filter(x=>x.checked).map(x=>x.dataset.p);try{await DB.save('ord_staff',{id:u.id,perms:pp});u.perms=pp;note('دسترسی‌ها ذخیره شد ✓')}catch(x){note(err(x))}});
   $$('button',el).forEach(b=>b.onclick=async()=>{try{
+   if(b.dataset.a==='rs'){const dg=x=>String(x||'').replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/\D/g,'');let ph=dg(u.username);if(ph.length<10){const pp=(hrS().people||[]).find(x=>x.name===u.name);ph=dg(pp&&pp.phone)}
+    if(ph.length<10){ph=dg(prompt('شمارهٔ موبایل «'+u.name+'» را وارد کنید:')||'');if(ph.length<10)return note('شمارهٔ موبایل کامل نیست')}
+    const pw=ph.slice(-8);if(!confirm('رمز «'+u.name+'» به ۸ رقم آخر موبایل ('+pw+') برگردد؟\nدر اولین ورود مجبور به تغییر رمز می‌شود.'))return;
+    await sb('/rest/v1/rpc/ord_admin_set_password',{method:'POST',auth:true,body:{p_user:u.id,p_password:pw}});note('رمز ریست شد ✓ رمز موقت: '+pw,8000);await reload();return}
    if(b.dataset.a==='pw'){const pw=prompt('رمز جدید برای «'+u.name+'» (حداقل ۸ حرف):');if(pw===null)return;if(pw.length<8)return note('رمز باید حداقل ۸ حرف باشد');
-    if(String(u.id)===String(jwtSub()))await changePassword(pw);else await sb('/rest/v1/rpc/ord_admin_set_password',{method:'POST',auth:true,body:{p_user:u.id,p_password:pw}});note('رمز تغییر کرد ✓ (کاربر با رمز جدید وارد شود)');return}
+    if(String(u.id)===String(jwtSub()))await changePassword(pw);else await sb('/rest/v1/rpc/ord_admin_set_password',{method:'POST',auth:true,body:{p_user:u.id,p_password:pw}});note('رمز تغییر کرد ✓ رمز جدید: '+pw+' (به کاربر بدهید؛ در اولین ورود باید عوضش کند)',9000);await reload();return}
    if(b.dataset.a==='tg'){await DB.save('ord_staff',{id:u.id,active:u.active===false});note('انجام شد')}
    else if(confirm('این کاربر حذف شود؟ (سفارش‌های ثبت‌شده‌اش می‌مانند)')){await DB.del('ord_staff',u.id);note('حذف شد')}
    await reload()}catch(x){note(err(x))}})})}
@@ -3539,6 +3543,15 @@ function bindSettle(){
  $('#sf').onsubmit=async e=>{e.preventDefault();const n=$('#s_new').value.trim();if(!n)return;if(SETTLE.includes(n))return note('این گزینه هست');try{await settleSave(SETTLE.concat(n));note('اضافه شد ✓');render()}catch(x){note(err(x))}};
  $('#s_def').onclick=async()=>{try{await settleSave(SETTLE_DEF);render()}catch(x){note(err(x))}};
  $$('[data-sdel]').forEach(a=>a.onclick=async e=>{e.preventDefault();const L=SETTLE.filter((_,i)=>i!==+a.dataset.sdel);if(!L.length)return note('حداقل یک گزینه لازم است');try{await settleSave(L);render()}catch(x){note(err(x))}})}
+
+/* ---- اجبار تغییر رمز در اولین ورود مسئول ---- */
+function forceCheck(){try{if(!me||role!=='clerk'||!me.must_change||document.getElementById('fpw'))return;
+ const d=document.createElement('div');d.id='fpw';d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px';
+ d.innerHTML='<div style="background:var(--card,#fff);color:inherit;border-radius:14px;padding:18px;max-width:380px;width:100%;direction:rtl"><h3 style="margin:0 0 6px">تغییر رمز عبور</h3><p class="muted" style="margin:0 0 10px">رمز فعلی شما موقت است. برای امنیت، یک رمز جدید (حداقل ۸ حرف) انتخاب کنید.</p><input id="fp1" type="password" placeholder="رمز جدید" dir="ltr" style="width:100%;margin-bottom:6px"><input id="fp2" type="password" placeholder="تکرار رمز جدید" dir="ltr" style="width:100%"><div id="fpm" class="err" style="margin:6px 0"></div><button class="btn" id="fpb" style="width:100%">ذخیرهٔ رمز جدید</button></div>';
+ document.body.appendChild(d);
+ $('#fpb').onclick=async()=>{const a=$('#fp1').value,c=$('#fp2').value,m=$('#fpm');if(a.length<8){m.textContent='رمز باید حداقل ۸ حرف باشد';return}if(a!==c){m.textContent='دو رمز یکسان نیست';return}
+  if(/^\d{8}$/.test(a)){m.textContent='رمز نباید فقط ۸ رقم باشد؛ حرف هم بگذارید';return}
+  $('#fpb').disabled=true;try{await changePassword(a);await sb('/rest/v1/rpc/ord_clear_must_change',{method:'POST',auth:true,body:{}});me.must_change=false;d.remove();note('رمز جدید ذخیره شد ✓')}catch(x){m.textContent=err(x);$('#fpb').disabled=false}}}catch(e){}}
 
 return {role:()=>role,punch:punchDo,punchSet:punchSet,punchView,perms,ownerView,clerkView,clerkLogin,bind,reset,boot,retry,refresh,sec:secGo,sub:subGo,newOrder:()=>openOrder(),afterLogin:async()=>{role=null;S.loaded=false;S.failed=null;await loadMe()}};
 })();
