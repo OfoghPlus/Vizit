@@ -41,7 +41,7 @@ h2.sec{font-size:17px;margin:18px 0 10px}
 .line .in{flex:1;min-width:0}.line .in h5{margin:0 0 4px;font-size:13px;font-weight:600;line-height:1.6}
 .qty{display:inline-flex;align-items:center;background:#f1f3f5;border-radius:22px}.qty button{width:34px;height:34px;font-size:18px;color:var(--c)}.qty b{min-width:26px;text-align:center}
 .inv>div{display:flex;justify-content:space-between;padding:9px 0}.inv .gain{background:#dcf7e8;color:var(--ok);margin:0 -12px;padding:9px 12px}.inv .tot{font-weight:800;border-top:1px solid var(--ln)}
-.hs{display:flex;gap:10px;overflow:auto;margin:0 -12px;padding:4px 12px}.hs .p{min-width:140px;max-width:140px}
+.sold{display:block;text-align:center;margin:6px 0;padding:5px;border-radius:8px;background:#e5e7eb;color:#6b7280;font-size:12px;font-weight:700}.hs{display:flex;gap:10px;overflow:auto;margin:0 -12px;padding:4px 12px}.hs .p{min-width:140px;max-width:140px}
 .fix{position:fixed;bottom:0;right:0;left:0;z-index:37;background:#fff;padding:10px 14px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -2px 10px #0002;display:flex;align-items:center;gap:12px}.fix .tt{flex:none}.fix .tt small{display:block;color:var(--m);font-size:12px}
 .err{color:var(--bad);font-size:13px;margin:6px 0}.ok{color:var(--ok)}.muted{color:var(--m);font-size:13px}
 .f{display:grid;gap:10px}.pay{border:1px dashed var(--c);border-radius:14px;padding:10px;margin:8px 0;background:var(--c2)}.pay code{direction:ltr;display:block;font-size:17px;letter-spacing:1px;word-break:break-all}
@@ -112,7 +112,7 @@ window.addEventListener('popstate',()=>{if(hist.length){V=hist.pop();draw()}});
 const disc=(p,cp)=>cp>p?Math.round((cp-p)*100/cp):0;
 function pcard(x){const q=cart[x.b]?.q||0,d=disc(x.p,x.cp);cur[x.b]=x;
  return `<div class="p">${d?`<span class="dis">٪${fa(d)}</span>`:''}<div class="im">${x.i&&/^https?:/.test(x.i)?`<img loading="lazy" src="${E(x.i)}" alt="" onerror="this.replaceWith('📦')">`:'📦'}</div>
- ${q?`<div class="step"><button data-pl="${E(x.b)}">+</button><b>${fa(q)}</b><button data-mi="${E(x.b)}">${q===1?'🗑':'−'}</button></div>`:`<button class="add" data-pl="${E(x.b)}">+</button>`}
+ ${x.s<=0?'<span class="sold">ناموجود</span>':q?`<div class="step"><button data-pl="${E(x.b)}">+</button><b>${fa(q)}</b><button data-mi="${E(x.b)}">${q===1?'🗑':'−'}</button></div>`:`<button class="add" data-pl="${E(x.b)}">+</button>`}
  <h4>${E(x.n)}</h4><div class="pr">${tm(x.p)} <small>تومان</small></div><div class="old">${x.cp>x.p?tm(x.cp):''}</div></div>`}
 function setQ(b,q){const x=cur[b]||cart[b];if(!x)return;const mx=x.s??9999;if(q>mx){toast('حداکثر موجودی: '+fa(mx));q=mx}if(q<=0)delete cart[b];else cart[b]={b,n:x.n,p:x.p,cp:x.cp||0,s:mx,i:x.i||'',q};saveCart();refresh()}
 let tt;function toast(m){let e=$('#toast');if(!e){e=document.createElement('div');e.id='toast';e.style.cssText='position:fixed;top:70px;right:50%;transform:translateX(50%);background:#1d2430;color:#fff;padding:8px 16px;border-radius:20px;z-index:99;font-size:13px';document.body.appendChild(e)}e.textContent=m;e.style.display='block';clearTimeout(tt);tt=setTimeout(()=>e.style.display='none',1800)}
