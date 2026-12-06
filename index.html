@@ -1619,7 +1619,7 @@ const secOk=k=>k==='catalog'?(has('catalog')||has('catalog_edit')):has(k);
 const allowed=()=>isMgr()?['dash','visitor','orders','finance','sales','catalog','hr','info','store','shop','links','settings']:['orders'].concat(['dash','finance','sales','catalog','hr','info','store'].filter(secOk),['acct']);
 function shell(){
  const al=allowed();if(!al.includes(S.sec))S.sec=al.includes('orders')?'orders':al[0];
- const subs=SEC[S.sec][1];let sub=S.subs[S.sec]||subs[0][0];if(!subs.some(x=>x[0]===sub))sub=subs[0][0];S.subs[S.sec]=sub;
+ const subs0=SEC[S.sec][1].filter(x=>subOk(S.sec,x[0]));const subs=subs0.length?subs0:SEC[S.sec][1];let sub=S.subs[S.sec]||subs[0][0];if(!subs.some(x=>x[0]===sub))sub=subs[0][0];S.subs[S.sec]=sub;
  const nav=`<div class="ord-root" data-v="nav"><div class="tabs">${al.map(k=>`<button class="${S.sec===k?'on':''}" onclick="ORD.sec('${k}')">${SEC[k][0]}${k==='info'&&isMgr()&&pendingN()?' •':''}</button>`).join('')}</div>
   <div class="row subbar">${subs.length>1?subs.map(x=>`<button class="chip ${sub===x[0]?'on':''}" onclick="ORD.sub('${x[0]}')">${x[1]}${x[0]==='requests'&&pendingN()?' ('+fa(pendingN())+')':''}</button>`).join(''):''}<button class="chip refresh" onclick="ORD.refresh()">🔄 بروزرسانی</button></div></div>`;
  return nav+body(sub)}
@@ -1689,7 +1689,7 @@ function orderCard(o){
  <h3><span class="tag">${faTxt(o.row_no||'')}</span>${esc(o.company)} <span class="muted" style="font-weight:400">${esc(o.product||'')}</span> <span class="st ${cls}">${cls==='bad'?'معوق · ':''}${esc(o.status||'')}</span>${o._dup?'<span class="tag warn">تکراری</span>':''}</h3>
  <div class="meta">خرید: ${showD(o.buy_date)} ← ارسال: ${showD(o.ship_date)}<br><span class="amt">${fa(o.amount)}</span> ریال · ${esc(o.settle_type||'')} ${esc(o.settle_terms||'')} ${o.margin?'· مارژین '+esc(o.margin):''}<br>${tel}${o.cartons?' · کارتن: '+esc(o.cartons):''}${o.notes?'<br>📝 '+esc(o.notes):''}</div>
  ${o.created_by_name?`<div class="hint">ثبت‌کننده: ${esc(o.created_by_name)}</div>`:''}
- ${canEdit(o)?`<div class="row" style="margin-top:7px"><button class="btn sm" data-a="edit">ویرایش</button>${STATUSES.filter(s=>s!==o.status).map(s=>`<button class="btn sec sm" data-a="st" data-s="${s}">${s}</button>`).join('')}<button class="btn red sm" data-a="del">حذف</button></div>`:'<div class="hint">فقط مشاهده (سفارش ثبت‌شده توسط دیگری)</div>'}</div>`}
+ ${canEdit(o)?`<div class="row" style="margin-top:7px"><button class="btn sm" data-a="edit">ویرایش</button>${STATUSES.filter(s=>s!==o.status).map(s=>`<button class="btn sec sm" data-a="st" data-s="${s}">${s}</button>`).join('')}<button class="btn red sm" data-a="del">حذف</button></div>`:(has('order_status')?`<div class="row" style="margin-top:7px">${STATUSES.filter(s=>s!==o.status).map(s=>`<button class="btn sec sm" data-a="st" data-s="${s}">${s}</button>`).join('')}</div>`:'<div class="hint">فقط مشاهده (سفارش ثبت‌شده توسط دیگری)</div>')}</div>`}
 const ORDER_COLS=[['row_no','ردیف'],['buy_date','تاریخ خرید'],['ship_date','تاریخ ارسال'],['company','نام شرکت'],['product','محصول'],['status','وضعیت بار'],['amount','مبلغ فاکتور ریال'],['settle_type','نوع تسویه'],['settle_terms','شرایط تسویه'],['margin','مارژین'],['visitor','ویزیتور'],['phone','شماره تماس'],['cartons','تعداد کارتن'],['notes','توضیحات']];
 function exportOrders(a){download('orders.csv',csv(a,ORDER_COLS))}
 
@@ -1758,7 +1758,7 @@ function openCheque(c){const isNew=!c;c=c||{};
  setTimeout(()=>$('#k_cheque_date',m).focus(),50);
  $('#kf2',m).onsubmit=async e=>{e.preventDefault();const rec={};CHQ_F.forEach(f=>{let v=$('#k_'+f[0],m).value.trim();rec[f[0]]=v||null});
   rec.amount=toNum(rec.amount);rec.days=toNum(rec.days);if(rec.cheque_date){const d=parseDate(rec.cheque_date);if(d)rec.cheque_date=fmtD(d)}
-  if(rec.amount==null)return note('مبلغ را وارد کنید');if(!isNew)rec.id=c.id;
+  if(rec.amount==null)return note('مبلغ را وارد کنید');if(!isNew)rec.id=c.id;else rec.row_no=S.cheques.reduce((m,x)=>Math.max(m,x.row_no||0),0)+1;
   try{await DB.save('ord_cheques',rec);m.close();note('ذخیره شد ✓');await reload()}catch(x){note('خطا: '+err(x),5000)}}}
 
 function viewAcct(){return `<div class="card"><h2>حساب من</h2><p>${esc(me.name)} — مسئول سفارش</p>
@@ -1837,7 +1837,7 @@ function bindList(){
  $$('.ord',l).forEach(el=>{const o=S.orders.find(x=>String(x.id)===el.dataset.id);$$('button',el).forEach(b=>b.onclick=()=>{
   if(b.dataset.a==='edit')openOrder(o);
   else if(b.dataset.a==='del'){if(confirm('این سفارش حذف شود؟'))DB.del('ord_orders',o.id).then(()=>{delOret(o.id);note('حذف شد');reload()}).catch(e=>note(err(e)))}
-  else DB.save('ord_orders',{id:o.id,status:b.dataset.s}).then(()=>{note('وضعیت: '+b.dataset.s);reload()}).catch(e=>note(err(e)))})})}
+  else (canEdit(o)?DB.save('ord_orders',{id:o.id,status:b.dataset.s}):sb('/rest/v1/rpc/ord_set_status',{method:'POST',auth:true,body:{p_id:String(o.id),p_status:b.dataset.s}})).then(()=>{note('وضعیت: '+b.dataset.s);reload()}).catch(e=>note(err(e)))})})}
 function bindOrders(){
  const f=S.f,ref=()=>{S.limit=0;bindList()};let t;
  $('#oq').oninput=e=>{f.q=e.target.value;clearTimeout(t);t=setTimeout(ref,200)};
@@ -1939,7 +1939,7 @@ function bindReq(){
  }catch(e){note('خطا: '+err(e))}})})}
 
 /* ---------- تنظیمات: کاربران و دسترسی‌ها ---------- */
-const permBoxes=(sel,attr)=>PERMS.map(p=>`<label class="chk"><input type="checkbox" ${attr} data-p="${p[0]}" ${sel.includes(p[0])?'checked':''}> ${p[1]}</label>`).join('');
+const permBoxes=(sel,attr)=>permTree(sel,attr);const permBoxesOld=(sel,attr)=>PERMS.map(p=>`<label class="chk"><input type="checkbox" ${attr} data-p="${p[0]}" ${sel.includes(p[0])?'checked':''}> ${p[1]}</label>`).join('');
 function viewUsers(){return `<div class="card"><h2>مسئولان سفارش</h2><p class="muted">هر مسئول همیشه می‌تواند سفارش ثبت کند و فقط سفارش‌های خودش را ویرایش کند و بقیه را ببیند. دسترسی به بخش‌های زیر را برای هر نفر جداگانه تعیین کنید.</p>
  <form id="uf" autocomplete="off"><div class="row">${input('u_name','نام و نام خانوادگی')}${input('u_user','نام کاربری (انگلیسی)','','dir="ltr"')}${input('u_pass','رمز عبور','','dir="ltr"')}</div>
  <div class="row" style="margin-top:6px"><b>دسترسی‌ها:</b>${permBoxes([],'name="np"')}</div>
@@ -2767,7 +2767,7 @@ function bindList(){
  $$('.ord',l).forEach(el=>{const o=S.orders.find(x=>String(x.id)===el.dataset.id);$$('button',el).forEach(b=>b.onclick=()=>{
   if(b.dataset.a==='edit')openOrder(o);
   else if(b.dataset.a==='del'){if(confirm('این سفارش حذف شود؟'))DB.del('ord_orders',o.id).then(()=>{delOret(o.id);note('حذف شد');reload()}).catch(e=>note(err(e)))}
-  else DB.save('ord_orders',{id:o.id,status:b.dataset.s}).then(()=>{note('وضعیت: '+b.dataset.s);reload()}).catch(e=>note(err(e)))})})}
+  else (canEdit(o)?DB.save('ord_orders',{id:o.id,status:b.dataset.s}):sb('/rest/v1/rpc/ord_set_status',{method:'POST',auth:true,body:{p_id:String(o.id),p_status:b.dataset.s}})).then(()=>{note('وضعیت: '+b.dataset.s);reload()}).catch(e=>note(err(e)))})})}
 
 /* --- چک‌ها: فیلتر سریع و رنگ سررسید --- */
 function chqTone(c){if(c._key==null)return '';const t=todayJ(),d=keyToObj(c._key);const diff=j2d(d.y,d.m,d.d)-j2d(t.y,t.m,t.d);return diff<0?'bad':diff<=10?'orange':diff<=20?'unk':''}
@@ -3503,16 +3503,17 @@ function punchView(){
 /* ---- کاربران: تغییر رمز و دسترسی‌های بیشتر ---- */
 function viewUsers(){return `<div class="card"><h2>مسئولان سفارش</h2><p class="muted">هر مسئول همیشه می‌تواند سفارش ثبت کند و فقط سفارش‌های خودش را ویرایش کند و بقیه را ببیند. دسترسی به بخش‌های زیر را برای هر نفر جداگانه تعیین کنید. می‌توانید یک کارمند را هم از «حضور و حقوق ← نفرات» به مسئول سفارش تبدیل کنید.</p>
  <form id="uf" autocomplete="off"><div class="row">${input('u_name','نام و نام خانوادگی')}${input('u_user','نام کاربری (انگلیسی)','','dir="ltr"')}${input('u_pass','رمز عبور (حداقل ۸ حرف)','','dir="ltr"')}</div>
- <div class="row" style="margin-top:6px"><b>دسترسی‌ها:</b>${permBoxes([],'name="np"')}</div>
+ <div style="margin-top:6px"><b>دسترسی‌ها:</b>${permTree([])}</div>
  <div class="row" style="margin-top:10px"><button class="btn" id="u_add">＋ ساخت مسئول جدید</button></div></form></div>
  <div class="card"><h2>فهرست کاربران</h2>${S.staff.map(u=>`<div style="border-bottom:1px solid var(--line);padding:9px 0" data-id="${esc(u.id)}"><div class="row" style="justify-content:space-between"><span><b>${esc(u.name)}</b> <span class="muted" dir="ltr">${esc(u.username||'')}</span> <span class="tag">${u.role==='manager'?'مدیر':'مسئول سفارش'}</span>${u.active===false?' <span class="tag warn">غیرفعال</span>':''}${u.must_change?' <span class="tag warn">رمز موقت؛ هنوز تغییر نداده</span>':''}</span>
  <span class="row"><button class="btn sec sm" data-a="pw">تغییر رمز</button>${u.role==='manager'?'':'<button class="btn sec sm" data-a="rs">ریست به موبایل</button>'}${u.role==='manager'?'':`<button class="btn sec sm" data-a="tg">${u.active===false?'✔ فعال‌سازی':'⛔ غیرفعال‌کردن'}</button><button class="btn red sm" data-a="rm">حذف</button>`}</span></div>
- ${u.role==='manager'?'<div class="hint">دسترسی کامل</div>':`<div class="row"><span class="hint">دسترسی‌ها:</span>${permBoxes(u.perms||[],'data-save="1"')}</div>`}</div>`).join('')}</div>`}
+ ${u.role==='manager'?'<div class="hint">دسترسی کامل</div>':`<details><summary class="hint" style="cursor:pointer">دسترسی‌ها (برای ویرایش باز کنید)</summary>${permTree(u.perms||[])}</details>`}</div>`).join('')}</div>`}
 function bindUsers(){
- $('#uf').onsubmit=async e=>{e.preventDefault();$('#u_add').disabled=true;const pp=$$('#uf input[data-p]').filter(x=>x.checked).map(x=>x.dataset.p);
+ permBind($('#uf'));
+ $('#uf').onsubmit=async e=>{e.preventDefault();$('#u_add').disabled=true;const pp=permCollect($('#uf'));
   try{await createStaff($('#u_name').value.trim()||$('#u_user').value.trim(),$('#u_user').value.trim(),$('#u_pass').value,pp);note('مسئول ساخته شد ✓ نام کاربری و رمز را به او بدهید');await reload()}catch(x){note(err(x));$('#u_add').disabled=false}};
  $$('[data-id]').forEach(el=>{const u=S.staff.find(x=>String(x.id)===el.dataset.id);if(!u)return;
-  $$('input[data-save]',el).forEach(cb=>cb.onchange=async()=>{const pp=$$('input[data-p]',el).filter(x=>x.checked).map(x=>x.dataset.p);try{await DB.save('ord_staff',{id:u.id,perms:pp});u.perms=pp;note('دسترسی‌ها ذخیره شد ✓')}catch(x){note(err(x))}});
+  permBind(el,async()=>{const pp=permCollect(el);try{await DB.save('ord_staff',{id:u.id,perms:pp});u.perms=pp;note('دسترسی‌ها ذخیره شد ✓')}catch(x){note(err(x))}});
   $$('button',el).forEach(b=>b.onclick=async()=>{try{
    if(b.dataset.a==='rs'){const dg=x=>String(x||'').replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/\D/g,'');let ph=dg(u.username);if(ph.length<10){const pp=(hrS().people||[]).find(x=>x.name===u.name);ph=dg(pp&&pp.phone)}
     if(ph.length<10){ph=dg(prompt('شمارهٔ موبایل «'+u.name+'» را وارد کنید:')||'');if(ph.length<10)return note('شمارهٔ موبایل کامل نیست')}
@@ -3552,6 +3553,29 @@ function forceCheck(){try{if(!me||role!=='clerk'||!me.must_change||document.getE
  $('#fpb').onclick=async()=>{const a=$('#fp1').value,c=$('#fp2').value,m=$('#fpm');if(a.length<8){m.textContent='رمز باید حداقل ۸ حرف باشد';return}if(a!==c){m.textContent='دو رمز یکسان نیست';return}
   if(/^\d{8}$/.test(a)){m.textContent='رمز نباید فقط ۸ رقم باشد؛ حرف هم بگذارید';return}
   $('#fpb').disabled=true;try{await changePassword(a);await sb('/rest/v1/rpc/ord_clear_must_change',{method:'POST',auth:true,body:{}});me.must_change=false;d.remove();note('رمز جدید ذخیره شد ✓')}catch(x){m.textContent=err(x);$('#fpb').disabled=false}}}catch(e){}}
+
+/* ---- دسترسی‌ها: بخش ← زیربخش ← جزئیات ---- */
+const PT_SECS=['orders','dash','finance','sales','catalog','hr','info'];
+const PT_DETAILS=[['order_status','تأیید / تغییر وضعیت / کنسل‌کردن فاکتور همهٔ سفارش‌ها (نه فقط سفارش‌های خودش)'],['buyprice','دیدن قیمت خرید در جدول کالا'],['catalog_edit','ورود فایل کالا و ویرایش کالا'],['store','مدیریت فروشگاه آنلاین (کالاها، سفارش‌های آنلاین)']];
+const subOk=(sec,sub)=>isMgr()||!perms().some(p=>String(p).startsWith(sec+'.'))||perms().includes(sec+'.'+sub);
+function permTree(sel,attr){sel=sel||[];
+ const sec=PT_SECS.map(k=>{const subs=SEC[k][1],on=k==='orders'||sel.includes(k),rs=sel.some(p=>String(p).startsWith(k+'.'));
+  const ck=subs.map(s=>k==='orders'&&s[0]==='list'?true:(on&&(!rs||sel.includes(k+'.'+s[0]))));const n=ck.filter(Boolean).length;
+  return `<div class="ptsec" style="border:1px solid var(--line);border-radius:10px;padding:8px;margin:6px 0"><label class="chk"><input type="checkbox" data-pp="${k}" ${n===subs.length?'checked':''} ${k==='orders'?'disabled checked':''}> <b>${esc(SEC[k][0])}</b>${k==='orders'?' <span class="muted">(همیشه فعال؛ زیربخش‌ها قابل محدود شدن)</span>':''}</label>
+  <div class="row" style="margin-top:4px;padding-right:18px">${subs.map((s,i)=>`<label class="chk"><input type="checkbox" data-pc="${k}.${s[0]}" ${ck[i]?'checked':''} ${k==='orders'&&s[0]==='list'?'disabled':''}> ${esc(s[1])}</label>`).join('')}</div></div>`}).join('');
+ const det=PT_DETAILS.map(d=>`<label class="chk" style="display:block;margin:4px 0"><input type="checkbox" data-pd="${d[0]}" ${sel.includes(d[0])?'checked':''}> ${esc(d[1])}</label>`).join('');
+ return `<div class="ptree" ${attr||''}><div class="hint">بخش را بزنید تا همهٔ زیربخش‌هایش فعال شود، یا فقط زیربخش‌های لازم را انتخاب کنید.</div>${sec}<div class="ptsec" style="border:1px solid var(--line);border-radius:10px;padding:8px;margin:6px 0"><b>جزئیات و اختیارات ویژه</b>${det}</div></div>`}
+function permCollect(root){const out=[];
+ PT_SECS.forEach(k=>{const cs=$$('input[data-pc^="'+k+'."]',root);if(!cs.length)return;const on=cs.filter(c=>c.checked);
+  if(k==='orders'){if(on.length!==cs.length){out.push('orders.list');on.forEach(c=>{if(!c.disabled)out.push(c.dataset.pc)})}return}
+  if(!on.length)return;out.push(k);if(on.length!==cs.length)on.forEach(c=>out.push(c.dataset.pc))});
+ $$('input[data-pd]',root).forEach(c=>{if(c.checked)out.push(c.dataset.pd)});return out}
+function permBind(root,cb){const t=$('.ptree',root);if(!t)return;
+ t.addEventListener('change',e=>{const x=e.target;let k=null;
+  if(x.dataset.pp){k=x.dataset.pp;$$('input[data-pc^="'+k+'."]',t).forEach(c=>{if(!c.disabled)c.checked=x.checked})}
+  else if(x.dataset.pc)k=x.dataset.pc.split('.')[0];
+  if(k&&k!=='orders'){const cs=$$('input[data-pc^="'+k+'."]',t),n=cs.filter(c=>c.checked).length,p=$('input[data-pp="'+k+'"]',t);p.checked=n>0;p.indeterminate=n>0&&n<cs.length}
+  if(cb)cb()})}
 
 return {role:()=>role,punch:punchDo,punchSet:punchSet,punchView,perms,ownerView,clerkView,clerkLogin,bind,reset,boot,retry,refresh,sec:secGo,sub:subGo,newOrder:()=>openOrder(),afterLogin:async()=>{role=null;S.loaded=false;S.failed=null;await loadMe()}};
 })();
