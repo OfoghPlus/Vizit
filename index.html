@@ -3583,14 +3583,14 @@ function permBind(root,cb){const t=$('.ptree',root);if(!t)return;
   if(cb)cb()})}
 
 /* ---- ارسال کالاهای بخش «کالا» به فروشگاه آنلاین (ورودی واحد) ---- */
-const SHOPC={b:['کد کالا','بارکد','barcode'],n:['نام کالا','نام'],p:['قیمت افق کلاک','قیمت افق'],cp:['قیمت مصرف کننده','قیمت مصرف‌کننده'],s:['انبار فروشگاه','موجودی']};
+const SHOPC={b:['کد کالا','بارکد','barcode'],n:['نام کالا','نام'],p:['قیمت افق کلاک','قیمت افق'],cp:['قیمت مصرف کننده','قیمت مصرف‌کننده'],s:['انبار فروشگاه','موجودی'],g:['گروه'],g2:['زیرگروه']};
 let shopSyncing=false;
 async function shopSync(){
  if(!isMgr()||shopSyncing)return;const cols=(S.cat&&S.cat.cols)||[];
  if(!cols.length)return note('ابتدا فایل کالا را در همین بخش وارد کنید',5000);
  const f={};Object.keys(SHOPC).forEach(k=>{f[k]=cols.find(c=>SHOPC[k].includes(norm(c)))});
  if(!f.b||!f.n)return note('ستون «کد کالا» و «نام کالا» در فایل کالا پیدا نشد',6000);
- const rows=S.cat.rows.map(r=>({b:String(r[f.b]==null?'':r[f.b]).trim(),n:String(r[f.n]==null?'':r[f.n]).trim(),p:f.p?(toNum(r[f.p])||0):0,cp:f.cp?(toNum(r[f.cp])||0):0,s:f.s?Math.max(0,toNum(r[f.s])||0):0})).filter(r=>r.b&&r.n);
+ const rows=S.cat.rows.map(r=>({b:String(r[f.b]==null?'':r[f.b]).trim(),n:String(r[f.n]==null?'':r[f.n]).trim(),p:f.p?(toNum(r[f.p])||0):0,cp:f.cp?(toNum(r[f.cp])||0):0,s:f.s?Math.max(0,toNum(r[f.s])||0):0,g:f.g?String(r[f.g]==null?'':r[f.g]).trim():'',g2:f.g2?String(r[f.g2]==null?'':r[f.g2]).trim():''})).filter(r=>r.b&&r.n);
  if(!rows.length)return note('ردیف معتبری برای ارسال نبود',5000);
  shopSyncing=true;let n=0;
  try{for(let i=0;i<rows.length;i+=300){note('ارسال به فروشگاه… '+fa(Math.min(i+300,rows.length))+' از '+fa(rows.length),60000);
