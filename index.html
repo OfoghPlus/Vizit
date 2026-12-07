@@ -3696,6 +3696,40 @@ drawRet=function(){
   xfGroupBar($('#rtbox'),'ret',E.cols,E.rows,redraw)}
  const x=$('#rtX');if(x)x.onclick=()=>download('returns-list.csv',csv(a,E.cols.map(c=>[c,c])))};
 
+/* ================= گروه/زیرگروه همیشه از روی کد (و در نبود آن نام) به کالا وصل می‌شود ================= */
+const _xfVC=virtCols;
+virtCols=function(){_xfVC();const c=S.cat&&S.cat.cols;if(!c||!c.length)return;if(!xfGCol(c))c.push('گروه');if(!xfSCol(c))c.push('زیرگروه')};
+const _xfPC=prepCatTable;
+prepCatTable=function(t){t=_xfPC(t);
+ try{const oc=S.cat.cols,orows=S.cat.rows,og=xfGCol(oc),os=xfSCol(oc);if(!orows.length||!og)return t;
+  const H=t.headers,ci=H.findIndex(h=>/کد کالا|^کد$|code|بارکد|barcode/i.test(h)),ni=H.findIndex(h=>/نام کالا|^نام$/.test(h));
+  if(ci<0&&ni<0)return t;
+  let gi=H.findIndex(h=>/^\s*گروه\s*$/.test(h)),si=H.findIndex(h=>/^\s*زیر\s*گروه\s*$/.test(h));
+  if(gi<0){H.push('گروه');gi=H.length-1;t.rows.forEach(r=>{while(r.length<gi)r.push('');r[gi]=''})}
+  if(si<0){H.push('زیرگروه');si=H.length-1;t.rows.forEach(r=>{while(r.length<si)r.push('');r[si]=''})}
+  const kc=(S.cat.meta&&S.cat.meta.keyCol&&oc.includes(S.cat.meta.keyCol)?S.cat.meta.keyCol:oc.find(x=>/کد کالا|^کد$|code|بارکد|barcode/i.test(x)))||'',nc=oc.find(x=>/نام کالا|^نام$/.test(x))||'';
+  const mk=new Map(),mn=new Map();orows.forEach(r=>{if(r[og]==null||r[og]==='')return;const v=[r[og],os&&r[os]!=null?r[os]:''];if(kc&&r[kc]!=null)mk.set(String(r[kc]).trim(),v);if(nc&&r[nc]!=null)mn.set(norm(r[nc]),v)});
+  let byCode=0,byName=0,miss=0;
+  t.rows.forEach(r=>{if(r[gi]!==''&&r[gi]!=null)return;let v=ci>=0&&r[ci]!=null?mk.get(String(r[ci]).trim()):null,w=0;if(!v&&ni>=0&&r[ni]!=null){v=mn.get(norm(r[ni]));w=1}
+   if(v){r[gi]=v[0];if(r[si]===''||r[si]==null)r[si]=v[1];w?byName++:byCode++}else miss++});
+  t.gmatch={byCode,byName,miss};
+  setTimeout(()=>note('گروه و زیرگروه: '+fa(byCode)+' کالا با کد، '+fa(byName)+' کالا با نام شناسایی شد'+(miss?' و '+fa(miss)+' کالا بدون گروه ماند (بعداً در جدول کالا ویرایش کنید)':'')),50)}catch(e){}
+ return t};
+/* ویرایش کالا: پیشنهاد گروه‌ها و زیرگروه‌های موجود */
+const _xfOC=openCatRow;
+openCatRow=function(row){_xfOC(row);try{const cols=S.cat.cols,g=xfGCol(cols),s=xfSCol(cols);
+ const mk=(col,id)=>{const i=cols.indexOf(col),inp=document.getElementById('ce_'+i);if(!inp)return;const set=[...new Set(S.cat.rows.map(r=>r[col]).filter(v=>v!=null&&v!==''))].sort((a,b)=>String(a).localeCompare(String(b),'fa'));
+  let dl=document.getElementById(id);if(dl)dl.remove();dl=document.createElement('datalist');dl.id=id;dl.innerHTML=set.map(v=>`<option value="${esc(v)}">`).join('');inp.after(dl);inp.setAttribute('list',id);inp.placeholder='انتخاب از موجود یا نوشتن گروه جدید'};
+ if(g)mk(g,'dl_g');if(s)mk(s,'dl_s')}catch(e){}};
+/* خروجی اکسل از بخش کالا */
+function xfDlBlob(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
+function catXlsx(rows,cols,name){const data=[cols].concat(rows.map(r=>cols.map(c=>r[c]==null?'':r[c])));xfDlBlob(name,buildXlsx([{name:'کالاها',rows:data}]))}
+const _xfDC2=drawCatalog;
+drawCatalog=function(){_xfDC2();
+ const x=$('#cgX');if(x&&!$('#cgXx')){x.insertAdjacentHTML('afterend','<button class="chip" id="cgXx" title="با ستون‌ها و ردیف‌های فیلترشدهٔ فعلی">خروجی اکسل (فیلتر فعلی)</button><button class="chip" id="cgXa" title="همهٔ کالاها با همهٔ ستون‌ها">خروجی اکسل کامل</button>');
+  $('#cgXx').onclick=()=>catXlsx(catFiltered(),visCols(),'catalog-filtered.xlsx');
+  $('#cgXa').onclick=()=>{virtCols();catXlsx(S.cat.rows,S.cat.cols,'catalog-full.xlsx')}}};
+
 return {role:()=>role,punch:punchDo,punchSet:punchSet,punchView,perms,ownerView,clerkView,clerkLogin,bind,reset,boot,retry,refresh,sec:secGo,sub:subGo,newOrder:()=>openOrder(),afterLogin:async()=>{role=null;S.loaded=false;S.failed=null;await loadMe()}};
 })();
 
