@@ -119,12 +119,12 @@ function setQ(b,q){const x=cur[b]||cart[b];if(!x)return;const mx=x.s??9999;if(q>
 let tt;function toast(m){let e=$('#toast');if(!e){e=document.createElement('div');e.id='toast';e.style.cssText='position:fixed;top:70px;right:50%;transform:translateX(50%);background:#1d2430;color:#fff;padding:8px 16px;border-radius:20px;z-index:99;font-size:13px';document.body.appendChild(e)}e.textContent=m;e.style.display='block';clearTimeout(tt);tt=setTimeout(()=>e.style.display='none',1800)}
 function refresh(){if(V.name==='list')paintList();else if(V.name==='cart')cartPage();else if(V.name==='home')paintHome();bars()}
 function bars(){const c=$('#cbar'),show=cnt()>0&&['home','list','cats'].includes(V.name);c.classList.toggle('hide',!show);if(show)c.innerHTML=`<span>مشاهده سبد<i>${fa(cnt())}</i></span><span>${T(sum())}</span>`;
- const N=[['home','خانه','🏠'],['cats','دسته‌بندی','🗂'],['cart','سبد خرید','🛒'],['orders','سفارش‌ها','📦']];$('#nav').innerHTML=N.map(n=>`<button data-nv="${n[0]}" class="${(V.name===n[0]||(n[0]==='cats'&&V.name==='list'&&!ctx.q))?'on':''}"><b>${n[2]}</b>${n[1]}${n[0]==='cart'&&cnt()?` (${fa(cnt())})`:''}</button>`).join('');
+ const N=[['home','خانه','🏠'],['cats','دسته‌بندی','🗂'],['cart','سبد خرید','🛒'],['orders','پروفایل','👤']];$('#nav').innerHTML=N.map(n=>`<button data-nv="${n[0]}" class="${(V.name===n[0]||(n[0]==='cats'&&V.name==='list'&&!ctx.q))?'on':''}"><b>${n[2]}</b>${n[1]}${n[0]==='cart'&&cnt()?` (${fa(cnt())})`:''}</button>`).join('');
  $('#nav').classList.toggle('hide',['checkout','done'].includes(V.name))}
 function topbar(){const t=$('#tb');
  if(V.name==='home'||V.name==='cats')t.innerHTML=`<div class="brand"><img src="icon-192.png" alt="">${SHOP}</div><div class="sbox"><i>🔍</i><input id="q" placeholder="جستجو در ${SHOP}…" value="${E(ctx.q)}" enterkeyhint="search"></div>`;
  else if(V.name==='list')t.innerHTML=`<button class="ib" data-back>➜</button><div class="sbox"><i>🔍</i><input id="q" placeholder="جستجو…" value="${E(ctx.q)}" enterkeyhint="search"></div>`;
- else{const T={cart:['سبد خرید',SHOP],checkout:['تکمیل سفارش',SHOP],done:['سفارش ثبت شد',SHOP],orders:['سفارش‌های من',SHOP],track:['پیگیری سفارش',SHOP]}[V.name]||['',''];
+ else{const T={cart:['سبد خرید',SHOP],checkout:['تکمیل سفارش',SHOP],done:['سفارش ثبت شد',SHOP],orders:['پروفایل و سابقه خرید',SHOP],track:['پیگیری سفارش',SHOP]}[V.name]||['',''];
   t.innerHTML=`<button class="ib" data-back>✕</button><div><div class="ttl">${T[0]}</div><div class="sub">${T[1]}</div></div>`}}
 function draw(){topbar();bars();({home,cats,list,cart:cartPage,checkout,done,orders,track})[V.name]()}
 /* ---------- خانه / دسته‌ها ---------- */
@@ -162,7 +162,7 @@ async function cartPage(){const L=Object.values(cart);
  <div class="box"><b>یادت نره!</b><div class="hs" id="sg"></div></div>
  <div class="box"><label class="muted">افزودن یادداشت برای فروشگاه</label><textarea id="nt" rows="2" maxlength="500" placeholder="مثلاً: تاریخ ارسال، توضیحات بسته‌بندی…">${E(note)}</textarea></div>
  <div class="box inv"><b>صورت‌حساب</b><div><span>مجموع کالاها</span><span>${T(cons())}</span></div>${gain>0?`<div class="gain"><span>سود شما از این سبد</span><span>${T(gain)}</span></div>`:''}<div class="tot"><span>جمع کل</span><span>${T(sum())}</span></div></div>`;
- fixbar(`<div class="tt"><small>جمع</small><b>${T(sum())}</b></div><button class="btn" data-checkout>ادامه فرایند خرید</button>`);
+ fixbar(`<div class="tt"><small>جمع</small><b>${T(sum())}</b></div><button class="btn sec" data-home style="white-space:nowrap;padding:0 12px">ادامه خرید</button><button class="btn" data-checkout style="white-space:nowrap;padding:0 14px">نهایی‌سازی ✓</button>`);
  rpc('shop_suggest',{p_exclude:Object.keys(cart),p_n:8}).then(d=>{if(V.name==='cart'&&$('#sg')){d.forEach(x=>cur[x.b]=x);$('#sg').innerHTML=d.map(pcard).join('')||'<span class="muted">—</span>'}}).catch(()=>{})}
 function fixbar(h){let f=$('#fixed');if(!f){f=document.createElement('div');f.id='fixed';f.className='fix';document.body.appendChild(f)}f.innerHTML=h}
 const rmfix=()=>$('#fixed')?.remove();
@@ -174,8 +174,8 @@ const isPickup=i=>/حضوری|مراجعه|فروشگاه/.test((shipList()[i]||
 function stepper(){const S=['مشخصات مشتری','شرایط ارسال','پرداخت و تأیید'];return `<div class="stp">${S.map((t,i)=>`<div class="${ck.step===i+1?'on':ck.step>i+1?'dn':''}"><b>${fa(i+1)}</b><span>${t}</span></div>`).join('')}</div>`}
 const locUrl=l=>{l=String(l||'').trim();if(!l)return '';if(/^https?:\/\//i.test(l))return l;const m=l.match(/(-?\d{1,3}\.\d+)\s*[,،]\s*(-?\d{1,3}\.\d+)/);return m?'https://neshan.org/maps/@'+m[1]+','+m[2]+',16.00z':''};
 const locHtml=l=>{const u=locUrl(l);return u?`✓ موقعیت ثبت شد — <a href="${E(u)}" target="_blank" rel="noopener">مشاهده روی نقشه</a>`:''};
-function getLoc(){const m=$('#lm');if(!navigator.geolocation){m.textContent='مرورگر شما دریافت موقعیت را پشتیبانی نمی‌کند؛ لینک موقعیت را بچسبانید.';return}m.textContent='در حال دریافت موقعیت… (اجازهٔ دسترسی را تأیید کنید)';
- navigator.geolocation.getCurrentPosition(p=>{const a=p.coords.latitude.toFixed(6),b=p.coords.longitude.toFixed(6);$('#cl').value=a+', '+b;cust={...cust,l:a+', '+b};LS.s('shop_cust',cust);m.innerHTML=locHtml(a+', '+b)},e=>{m.textContent='دریافت موقعیت ممکن نشد؛ دسترسی موقعیت مکانی مرورگر را فعال کنید یا لینک بچسبانید.'},{enableHighAccuracy:true,timeout:15000})}
+function getLoc(id){id=id||'cl';const m=$(id==='cl'?'#lm':'#lm2');if(!navigator.geolocation){m.textContent='مرورگر شما دریافت موقعیت را پشتیبانی نمی‌کند؛ لینک موقعیت را بچسبانید.';return}m.textContent='در حال دریافت موقعیت… (اجازهٔ دسترسی را تأیید کنید)';
+ navigator.geolocation.getCurrentPosition(p=>{const a=p.coords.latitude.toFixed(6),b=p.coords.longitude.toFixed(6);$('#'+id).value=a+', '+b;cust={...cust,l:a+', '+b};LS.s('shop_cust',cust);m.innerHTML=locHtml(a+', '+b)},e=>{m.textContent='دریافت موقعیت ممکن نشد؛ دسترسی موقعیت مکانی مرورگر را فعال کنید یا لینک بچسبانید.'},{enableHighAccuracy:true,timeout:15000})}
 function checkout(){if(!cnt()){V={name:'cart'};return draw()}
  const c=cust,ct=cfg.contacts;let h=stepper(),bt='';
  if(ck.step===1){h+=`<div class="box f"><b>مشخصات مشتری</b><input id="cn" placeholder="نام و نام خانوادگی" maxlength="100" value="${E(c.n||'')}"><input id="cp" type="tel" inputmode="tel" placeholder="شماره موبایل (مثلاً 09121234567)" value="${E(c.p||'')}"><textarea id="ca" rows="3" maxlength="500" placeholder="آدرس کامل تحویل (برای تحویل حضوری اختیاری است)">${E(c.a||'')}</textarea><div class="locbox"><button type="button" class="btn sm sec" data-loc>📍 ثبت موقعیت من روی نقشه</button><input id="cl" dir="ltr" placeholder="یا لینک موقعیت (نشان / بلد / گوگل‌مپ) را اینجا بچسبانید" value="${E(c.l||'')}"><div id="lm" class="muted">${locHtml(c.l)}</div></div><input id="hp" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px"><div class="err" id="ce"></div></div>`;bt=`<button class="btn" data-ck="2">ادامه: شرایط ارسال</button>`}
@@ -192,7 +192,7 @@ function ckStep(n){const err=m=>{const e=$('#ce');if(e)e.textContent=m;return fa
 const dig=s=>String(s).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
 async function place(){const b=$('#co');$('#ce').textContent='';if(ck.pay===-1){$('#ce').textContent='روش پرداخت را انتخاب کنید';return}b.disabled=true;
  try{const items=Object.values(cart);const r=await rpc('shop_place_order',{p_name:cust.n,p_phone:cust.p,p_addr:(cust.a||'')+(locUrl(cust.l)?'\n📍 موقعیت: '+locUrl(cust.l):''),p_note:'ارسال: '+((shipList()[ck.ship]||{}).title||'-')+' | پرداخت: '+((payList().find(x=>x.i===ck.pay)||{}).title||'-')+(note?' | '+note:''),p_items:items.map(x=>({b:x.b,q:x.q}))});
-  myOrders.unshift({no:r.no,p:cust.p,t:r.total,at:Date.now()});myOrders=myOrders.slice(0,30);LS.s('shop_orders',myOrders);
+  myOrders.unshift({no:r.no,p:cust.p,t:r.total,at:Date.now(),k:items.length,nm:items.slice(0,2).map(x=>x.n)});myOrders=myOrders.slice(0,30);LS.s('shop_orders',myOrders);
   cart={};saveCart();note='';LS.s('shop_note','');hist=[];V={name:'done',r,items,c:cust,pay:ck.pay,ship:(shipList()[ck.ship]||{}).title||''};ck={step:1,ship:-1,pay:-1};history.pushState({},'');draw()}
  catch(e){$('#ce').textContent=e.message;b.disabled=false}}
 /* ---------- ثبت شد + پرداخت ---------- */
@@ -210,9 +210,18 @@ function done(){rmfix();const {r,items,c}=V;
  ${sendBox(r,items,c)}<div class="row noprint"><button class="btn sec" onclick="print()">چاپ پیش‌فاکتور</button><button class="btn" data-home>بازگشت به فروشگاه</button></div>`}
 /* ---------- سفارش‌ها ---------- */
 const STS={new:'ثبت‌شده',confirmed:'تأیید شده',preparing:'در حال آماده‌سازی',sent:'ارسال شد',done:'تحویل شد',canceled:'لغو شد'};
-function orders(){rmfix();$('#v').innerHTML=`<div class="box f"><b>پیگیری با شماره سفارش</b><input id="tn" type="number" inputmode="numeric" placeholder="شماره سفارش"><input id="tp" type="tel" placeholder="موبایل ثبت‌شده"><button class="btn" id="tg">پیگیری</button></div>
- <h2 class="sec">سفارش‌های اخیر شما</h2><div id="ol">${myOrders.length?'':'<p class="muted">هنوز سفارشی ثبت نکرده‌اید.</p>'}</div>`;
- $('#ol').innerHTML+=myOrders.map(o=>`<div class="box row" data-ord="${o.no}" data-ph="${E(o.p)}"><div><b>سفارش ${fa(o.no)}</b><div class="muted">${new Date(o.at).toLocaleDateString('fa-IR')} — ${T(o.t)}</div></div><button class="btn sm" style="margin-right:auto">وضعیت</button></div>`).join('')}
+function saveProf(){const nm=$('#pfn').value.trim(),ph=dig($('#pfp').value).trim(),ad=$('#pfa').value.trim(),l=($('#pfl').value||'').trim(),e=$('#pfe');
+ if(ph&&!/^0?9\d{9}$/.test(ph)){e.className='err';e.textContent='شمارهٔ موبایل معتبر نیست';return}
+ cust={...cust,n:nm,p:ph,a:ad,l};LS.s('shop_cust',cust);e.className='ok';e.textContent='✓ مشخصات ذخیره شد و در سفارش بعدی خودکار پر می‌شود'}
+function orders(){rmfix();const c=cust||{},tot=myOrders.reduce((s,o)=>s+(o.t||0),0);
+ $('#v').innerHTML=`<div class="box f"><b>👤 مشخصات من</b><input id="pfn" placeholder="نام و نام خانوادگی" maxlength="100" value="${E(c.n||'')}"><input id="pfp" type="tel" inputmode="tel" placeholder="شماره موبایل" value="${E(c.p||'')}"><textarea id="pfa" rows="3" maxlength="500" placeholder="آدرس کامل">${E(c.a||'')}</textarea>
+ <div class="locbox"><button type="button" class="btn sm sec" data-loc="pfl">📍 ثبت موقعیت من روی نقشه</button><input id="pfl" dir="ltr" placeholder="یا لینک موقعیت (نشان / بلد / گوگل‌مپ)" value="${E(c.l||'')}"><div id="lm2" class="muted">${locHtml(c.l)}</div></div>
+ <div id="pfe"></div><button class="btn" id="pfs">ذخیرهٔ مشخصات</button></div>
+ <div class="box"><b>🧾 سابقهٔ خرید</b>${myOrders.length?`<div class="muted" style="margin-top:4px">${fa(myOrders.length)} سفارش · جمع پیش‌فاکتورها ${T(tot)}</div>`:''}</div>
+ <div id="ol">${myOrders.length?'':'<p class="muted">هنوز سفارشی ثبت نکرده‌اید.</p>'}</div>
+ <div class="box f"><b>پیگیری با شماره سفارش</b><input id="tn" type="number" inputmode="numeric" placeholder="شماره سفارش"><input id="tp" type="tel" placeholder="موبایل ثبت‌شده"><button class="btn" id="tg">پیگیری</button></div>`;
+ $('#ol').innerHTML+=myOrders.map(o=>`<div class="box" data-ord="${o.no}" data-ph="${E(o.p)}"><div class="row"><div><b>سفارش ${fa(o.no)}</b><div class="muted">${new Date(o.at).toLocaleDateString('fa-IR')} — ${T(o.t)}${o.k?' — '+fa(o.k)+' کالا':''}</div>${(o.nm||[]).length?`<div class="muted" style="font-size:12px">${(o.nm||[]).map(E).join('، ')}${o.k>2?' و …':''}</div>`:''}<div class="sts" style="font-weight:800;color:var(--c)"></div></div><button class="btn sm" style="margin-right:auto">جزئیات</button></div></div>`).join('');
+ myOrders.slice(0,8).forEach(o=>rpc('shop_track_order',{p_no:+o.no,p_phone:o.p}).then(d=>{if(!d||V.name!=='orders')return;const b=document.querySelector(`[data-ord="${o.no}"] .sts`);if(b)b.textContent=STS[d.status]||d.status}).catch(()=>{}))}
 async function track(){rmfix();const {no,ph}=V;$('#v').innerHTML='<p class="muted">در حال دریافت…</p>';
  try{const d=await rpc('shop_track_order',{p_no:+no,p_phone:ph});$('#v').innerHTML=d?`<div class="box"><b>سفارش ${fa(d.no)}</b><p style="font-size:18px;font-weight:800;color:var(--c)">${STS[d.status]||d.status}</p>${d.items.map(x=>`<div class="line"><div class="in"><h5>${E(x.n)}</h5><span class="muted">${fa(x.q)} × ${T(x.p)}</span></div></div>`).join('')}<div class="inv"><div class="tot"><span>جمع</span><span>${T(d.total)}</span></div></div></div>`:'<p class="err">سفارشی با این مشخصات پیدا نشد.</p>'}catch(e){$('#v').innerHTML='<p class="err">'+E(e.message)+'</p>'}}
 /* ---------- رویدادها ---------- */
@@ -230,7 +239,8 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,a,[
  else if('checkout' in d){note=($('#nt')?.value||'');LS.s('shop_note',note);go({name:'checkout'})}
  else if(t.id==='co')place();
  else if(d.ck){ckStep(+d.ck)}
- else if('loc' in d){getLoc()}
+ else if('loc' in d){getLoc(d.loc||'cl')}
+ else if(t.id==='pfs'){saveProf()}
  else if(t.id==='tg'){const n=$('#tn').value,p=dig($('#tp').value);if(n&&p)go({name:'track',no:n,ph:p})}
  else if(d.copy){navigator.clipboard?.writeText(d.copy).then(()=>toast('کپی شد ✓'))}
  else if(t.id==='pv'){ctx.page--;load();scrollTo(0,0)}else if(t.id==='nx'){ctx.page++;load();scrollTo(0,0)}

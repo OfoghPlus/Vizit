@@ -1855,7 +1855,7 @@ function bindOrders(){
 const abbr=n=>abbrR(n);
 function monthRows(y){return MONTHS.map((nm,i)=>{const m=i+1,a=y*10000+m*100+1,b=y*10000+m*100+31;
  const os=S.orders.filter(o=>!o._dup&&o._buy!=null&&o._buy>=a&&o._buy<=b),cs=S.cheques.filter(c=>c._key!=null&&c._key>=a&&c._key<=b);
- return{nm,m,n:os.length,orders:os.reduce((s,o)=>s+(o.amount||0),0),cash:os.filter(o=>o.settle_type==='نقد').reduce((s,o)=>s+(o.amount||0),0),chq:cs.reduce((s,c)=>s+(c.amount||0),0)}})}
+ return{nm,m,n:os.length,orders:os.reduce((s,o)=>s+(o.amount||0),0),cash:os.filter(o=>o.settle_type==='نقد').reduce((s,o)=>s+(o.amount||0),0),chq:cs.reduce((s,c)=>s+(c.amount||0),0),mix:os.filter(isMix).reduce((s,o)=>s+(o.amount||0),0)}})}
 function growthChart(rows){const W=660,H=260,L=48,R=8,T=14,B=34,bw=(W-L-R)/12,ph=H-T-B;const mx=Math.max(1,...rows.map(r=>Math.max(r.orders,r.chq)));
  let s=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;direction:ltr" role="img" aria-label="نمودار رشد ماهانه">`;
  for(let i=0;i<=4;i++){const y=T+ph*(1-i/4);s+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" style="stroke:var(--line)"/><text x="${L-5}" y="${y+4}" text-anchor="end" font-size="10" style="fill:var(--muted)">${abbr(mx*i/4)}</text>`}
@@ -1873,24 +1873,25 @@ function bindGrowth(){$$('[data-gy]').forEach(b=>b.onclick=()=>{S.gy=+b.dataset.
 
 /* ---------- مالی: جدول نقد و چک روزانه ---------- */
 function cashRows(from,to){const a=j2d(...Object.values(keyToObj(from))),b=j2d(...Object.values(keyToObj(to)));const m=new Map();
- const g=k=>{let r=m.get(k);if(!r){r={cash:0,chq:0,n:0,cn:0};m.set(k,r)}return r};
+ const g=k=>{let r=m.get(k);if(!r){r={cash:0,chq:0,n:0,cn:0,mix:0,mn:0};m.set(k,r)}return r};
  S.orders.filter(o=>!o._dup&&o.settle_type==='نقد'&&o._buy!=null&&o._buy>=from&&o._buy<=to).forEach(o=>{const r=g(o._buy);r.cash+=o.amount||0;r.n++});
  S.cheques.filter(c=>c._key!=null&&c._key>=from&&c._key<=to).forEach(c=>{const r=g(c._key);r.chq+=c.amount||0;r.cn++});
- const rows=[];let cum=0;for(let j=a;j<=b;j++){const d=d2j(j),k=keyOf(d),r=m.get(k)||{cash:0,chq:0,n:0,cn:0};cum+=r.cash+r.chq;rows.push({k,d,wd:weekday(d),cash:r.cash,chq:r.chq,n:r.n,cn:r.cn,tot:r.cash+r.chq,cum})}return rows}
+ S.orders.filter(o=>!o._dup&&isMix(o)&&o._buy!=null&&o._buy>=from&&o._buy<=to).forEach(o=>{const r=g(o._buy);r.mix+=o.amount||0;r.mn++});
+ const rows=[];let cum=0;for(let j=a;j<=b;j++){const d=d2j(j),k=keyOf(d),r=m.get(k)||{cash:0,chq:0,n:0,cn:0,mix:0,mn:0};cum+=r.cash+r.chq;rows.push({k,d,wd:weekday(d),cash:r.cash,chq:r.chq,mix:r.mix,mn:r.mn,n:r.n,cn:r.cn,tot:r.cash+r.chq,cum})}return rows}
 function viewCash(){const t=todayJ();if(!S.cashf){S.cashf=fmtD({y:t.y,m:t.m,d:1});S.casht=fmtD({y:t.y,m:t.m,d:dim(t.y,t.m)})}
  const a=parseDate(S.cashf),b=parseDate(S.casht);let rows=[];if(a&&b&&keyOf(b)>=keyOf(a)&&j2d(b.y,b.m,b.d)-j2d(a.y,a.m,a.d)<=20000)rows=cashRows(keyOf(a),keyOf(b));
  const sm=k=>rows.reduce((s,r)=>s+r[k],0);
  return `<div class="card"><h2>جدول نقد و چک روزانه</h2>${presetBar('c')}<div class="row"><div class="fld"><label>از تاریخ</label><input id="kcF" value="${esc(S.cashf)}" inputmode="numeric"></div><div class="fld"><label>تا تاریخ</label><input id="kcT" value="${esc(S.casht)}" inputmode="numeric"></div><button class="chip" id="kcM">این ماه</button><button class="chip" id="kcX">خروجی CSV</button></div>
   <div class="hint">نقدی: سفارش‌های «نقد» بر اساس تاریخ خرید · چک: بر اساس تاریخ چک · ${rows.length?fa(rows.length)+' روز':'⚠ بازه نامعتبر'}</div>
-  <div class="scroll"><table><tr><th>تاریخ</th><th>روز</th><th>نقدی</th><th>تعداد نقدی</th><th>چک</th><th>تعداد چک</th><th>جمع روز</th><th>جمع تجمعی</th></tr>
-  <tr style="font-weight:700;background:var(--bg)"><td colspan="2">جمع بازه</td><td>${fa(sm('cash'))}</td><td>${fa(sm('n'))}</td><td>${fa(sm('chq'))}</td><td>${fa(sm('cn'))}</td><td>${fa(sm('tot'))}</td><td></td></tr>
-  ${rows.map(r=>`<tr class="${r.wd==='جمعه'?'fri':''}"><td>${faTxt(fmtD(r.d))}</td><td>${r.wd}</td><td>${fa(r.cash)}</td><td>${r.n?fa(r.n):''}</td><td>${fa(r.chq)}</td><td>${r.cn?fa(r.cn):''}</td><td class="${sumTone(r.tot)}"><b>${fa(r.tot)}</b></td><td>${fa(r.cum)}</td></tr>`).join('')}</table></div></div>`}
+  <div class="scroll"><table><tr><th>تاریخ</th><th>روز</th><th>نقدی</th><th>تعداد نقدی</th><th>چک</th><th>تعداد چک</th><th>تسویه متنوع</th><th>تعداد متنوع</th><th>جمع نقد و چک</th><th>جمع تجمعی</th></tr>
+  <tr style="font-weight:700;background:var(--bg)"><td colspan="2">جمع بازه</td><td>${fa(sm('cash'))}</td><td>${fa(sm('n'))}</td><td>${fa(sm('chq'))}</td><td>${fa(sm('cn'))}</td><td>${fa(sm('mix'))}</td><td>${fa(sm('mn'))}</td><td>${fa(sm('tot'))}</td><td></td></tr>
+  ${rows.map(r=>`<tr class="${r.wd==='جمعه'?'fri':''}"><td>${faTxt(fmtD(r.d))}</td><td>${r.wd}</td><td>${fa(r.cash)}</td><td>${r.n?fa(r.n):''}</td><td>${fa(r.chq)}</td><td>${r.cn?fa(r.cn):''}</td><td>${r.mix?fa(r.mix):''}</td><td>${r.mn?fa(r.mn):''}</td><td class="${sumTone(r.tot)}"><b>${fa(r.tot)}</b></td><td>${fa(r.cum)}</td></tr>`).join('')}</table></div></div>`}
 function bindCash(){
  const upd=()=>{S.cashf=$('#kcF').value;S.casht=$('#kcT').value;render()};
  ['kcF','kcT'].forEach(id=>{const e=$('#'+id);e.onchange=upd;e.onkeydown=ev=>{if(ev.key==='Enter')upd()}});
  bindPresets((id,a,z)=>{S.cashf=a;S.casht=z});
  $('#kcM').onclick=()=>{S.cashf='';render()};
- $('#kcX').onclick=()=>{const a=parseDate(S.cashf),b=parseDate(S.casht);if(!a||!b)return;download('cash-cheque-daily.csv',csv(cashRows(keyOf(a),keyOf(b)).map(r=>({d:fmtD(r.d),wd:r.wd,cash:r.cash,chq:r.chq,tot:r.tot,cum:r.cum})),[['d','تاریخ'],['wd','روز'],['cash','نقدی'],['chq','چک'],['tot','جمع روز'],['cum','جمع تجمعی']]))}}
+ $('#kcX').onclick=()=>{const a=parseDate(S.cashf),b=parseDate(S.casht);if(!a||!b)return;download('cash-cheque-daily.csv',csv(cashRows(keyOf(a),keyOf(b)).map(r=>({d:fmtD(r.d),wd:r.wd,cash:r.cash,chq:r.chq,mix:r.mix,tot:r.tot,cum:r.cum})),[['d','تاریخ'],['wd','روز'],['cash','نقدی'],['chq','چک'],['mix','تسویه متنوع'],['tot','جمع روز'],['cum','جمع تجمعی']]))}}
 
 /* ---------- اطلاعات: شرکت‌ها (۱۵ فیلد) ---------- */
 const COMP_F=[['name','نام شرکت'],['product_group','گروه کالا'],['brand','لیست برندها یا کالا (با جزئیات)'],['title','عنوان ویزیتور (آقا/خانم)'],['visitor','ویزیتور'],['phone','شماره تماس ویزیتور'],['supervisor','سرپرست'],['supervisor_phone','شماره تماس سرپرست'],['sales_manager','مدیر فروش'],['sales_manager_phone','شماره تماس مدیر فروش'],['cash_terms','شرایط تسویه نقد (درصد تخفیف خرید نقدی)'],['cheque_terms','شرایط تسویه چک (نوع و مدت زمان)'],['margin','مارژین پایه'],['extra_discounts','مارژین مازاد یا طرح فروش'],['tier_discounts','تخفیفات پلکانی'],['volume_discounts','تخفیفات حجمی'],['vip_gifts','طرح VIP یا هدایا'],['returns_terms','شرایط مرجوعی (درصد مرجوع، قیمت خرید قدیم/جدید، کسر درصد از مصرف یا پایه)'],['notes','توضیحات']];
@@ -2034,15 +2035,16 @@ function bindPresets(set){$$('[data-pr]').forEach(b=>b.onclick=()=>{const [id,k]
 function viewLiquid(){
  if(!S.lf){const r=presetRange('15');S.lf=r[0];S.lt=r[1]}
  const a=parseDate(S.lf),b=parseDate(S.lt),ok=a&&b&&keyOf(b)>=keyOf(a);
- const cd=o=>o._ship!=null?o._ship:o._buy;let chq=[],cash=[];
+ const cd=o=>o._ship!=null?o._ship:o._buy;let chq=[],cash=[],mxL=[];
  if(ok){const ak=keyOf(a),bk=keyOf(b);chq=S.cheques.filter(c=>c._key!=null&&c._key>=ak&&c._key<=bk);
-  cash=S.orders.filter(o=>!o._dup&&o.settle_type==='نقد'&&o.status!=='کنسل شده'&&(o.amount||0)>0&&cd(o)!=null&&cd(o)>=ak&&cd(o)<=bk)}
+  cash=S.orders.filter(o=>!o._dup&&o.settle_type==='نقد'&&o.status!=='کنسل شده'&&(o.amount||0)>0&&cd(o)!=null&&cd(o)>=ak&&cd(o)<=bk);mxL=mixList(ak,bk)}
  const cr=groupBy(chq,c=>c.company||c.payee,c=>c._key,c=>c.amount),or=groupBy(cash,o=>o.company,cd,o=>o.amount);
- const sc=chq.reduce((s,c)=>s+(c.amount||0),0),so=cash.reduce((s,o)=>s+(o.amount||0),0),days=ok?j2d(b.y,b.m,b.d)-j2d(a.y,a.m,a.d)+1:0;
+ const sx=mxL.reduce((s,o)=>s+(o.amount||0),0),sc=chq.reduce((s,c)=>s+(c.amount||0),0),so=cash.reduce((s,o)=>s+(o.amount||0),0),days=ok?j2d(b.y,b.m,b.d)-j2d(a.y,a.m,a.d)+1:0;
  return `<div class="card"><h2>نقدینگی و چک</h2>${presetBar('l')}<div class="row"><div class="fld"><label>از تاریخ</label><input id="lfF" value="${esc(S.lf)}" inputmode="numeric"></div><div class="fld"><label>تا تاریخ</label><input id="lfT" value="${esc(S.lt)}" inputmode="numeric"></div></div>
   <div class="hint">${ok?`از ${weekday(a)} ${faTxt(fmtD(a))} تا ${weekday(b)} ${faTxt(fmtD(b))} — ${fa(days)} روز (بازه دلخواه بدون محدودیت؛ گذشته و آینده)`:'⚠ بازه نامعتبر'} · چک‌ها بر اساس تاریخ چک؛ نقدی بر اساس تاریخ ارسال (در نبود آن تاریخ سفارش) سفارش‌های «نقد» غیرکنسل.</div>
-  <div class="mt"><div><small>جمع چک‌ها</small><b>${fa(sc)}</b></div><div><small>جمع نقدی</small><b>${fa(so)}</b></div><div class="okc"><small>جمع کل نقدینگی مورد نیاز</small><b>${fa(sc+so)}</b></div></div></div>
-  <div class="grid2">${liqTable(cr,'چک‌ها (به تفکیک شرکت)','چکی در این بازه نیست')}${liqTable(or,'نقدی (به تفکیک شرکت)','سفارش نقدی در این بازه نیست')}</div>`}
+  <div class="mt"><div><small>جمع چک‌ها</small><b>${fa(sc)}</b></div><div><small>جمع نقدی</small><b>${fa(so)}</b></div><div><small>تسویه متنوع</small><b>${fa(sx)}</b></div><div class="okc"><small>جمع کل نقدینگی مورد نیاز</small><b>${fa(sc+so)}</b></div></div></div>
+  <div class="grid2">${liqTable(cr,'چک‌ها (به تفکیک شرکت)','چکی در این بازه نیست')}${liqTable(or,'نقدی (به تفکیک شرکت)','سفارش نقدی در این بازه نیست')}</div>
+  <div class="card"><h2>لیست تسویه متنوع (غیر از نقد و چک) — ${fa(mxL.length)} مورد</h2>${mixTable(mxL,100)}</div>`}
 function bindLiquid(){
  const upd=()=>{S.lf=$('#lfF').value;S.lt=$('#lfT').value;render()};
  ['lfF','lfT'].forEach(id=>{const e=$('#'+id);e.onchange=upd;e.onkeydown=ev=>{if(ev.key==='Enter')upd()}});
@@ -2666,16 +2668,16 @@ function presetRange(k){const t=todayJ(),tj=j2d(t.y,t.m,t.d);
 /* --- گزارش یکپارچه (روزانه + بازه) --- */
 function reportV2(from,to){
  const os=S.orders.filter(o=>!o._dup),inR=k=>k!=null&&k>=from&&k<=to,tk=keyOf(todayJ());
- const R={cashShip:0,chq:0,shipped:0,regN:0,regSum:0,over:0,overSum:0};STATUSES.forEach(s=>{R[s]={n:0,sum:0}});
+ const R={cashShip:0,mixShip:0,chq:0,shipped:0,regN:0,regSum:0,over:0,overSum:0};STATUSES.forEach(s=>{R[s]={n:0,sum:0}});
  os.forEach(o=>{const a=o.amount||0;
   if(o.company&&inR(o._buy)){R.regN++;R.regSum+=a}
-  if(o.company&&inR(o._ship)){R.shipped++;const s=R[o.status]?o.status:'نامشخص';R[s].n++;R[s].sum+=a;if(o.settle_type==='نقد'&&o.status!=='کنسل شده')R.cashShip+=a}
+  if(o.company&&inR(o._ship)){R.shipped++;const s=R[o.status]?o.status:'نامشخص';R[s].n++;R[s].sum+=a;if(o.settle_type==='نقد'&&o.status!=='کنسل شده')R.cashShip+=a;else if(isMix(o))R.mixShip+=a}
   if(o.company&&o.status==='در انتظار دریافت'&&o._ship!=null&&o._ship<tk&&o._ship<=to){R.over++;R.overSum+=a}});
  S.cheques.forEach(c=>{if(inR(c._key))R.chq+=c.amount||0});
  R.days=j2d(...Object.values(keyToObj(to)))-j2d(...Object.values(keyToObj(from)))+1;return R}
 function mtx2(R){const st=s=>R[s];const cell=(t,b,sub,cls)=>`<div class="${cls||''}"><small>${t}</small><b>${b}</b>${sub!=null?`<small>${sub}</small>`:''}</div>`;
  return `<div class="mt">
- ${cell('فاکتورهای نقدِ ارسالی (ریال)',fa(R.cashShip))}${cell('چک‌ها (ریال)',fa(R.chq))}${cell('تعداد بار ارسالی',fa(R.shipped))}${cell('جمع نقد و چک (ریال)',fa(R.cashShip+R.chq),null,'okc')}
+ ${cell('فاکتورهای نقدِ ارسالی (ریال)',fa(R.cashShip))}${cell('چک‌ها (ریال)',fa(R.chq))}${cell('تعداد بار ارسالی',fa(R.shipped))}${cell('تسویه متنوع (ریال)',fa(R.mixShip))}${cell('جمع نقد و چک (ریال)',fa(R.cashShip+R.chq),null,'okc')}
  ${cell('تعداد سفارش ثبت‌شده',fa(R.regN))}${cell('مبلغ سفارش ثبت‌شده (ریال)',fa(R.regSum))}
  ${cell('بار دریافت‌شده',fa(st('دریافت شده').n),fa(st('دریافت شده').sum),'okc')}${cell('بار در انتظار تحویل',fa(st('در انتظار دریافت').n),fa(st('در انتظار دریافت').sum))}
  ${cell('بار نامشخص',fa(st('نامشخص').n),fa(st('نامشخص').sum),'unkc')}${cell('بار کنسل‌شده',fa(st('کنسل شده').n),fa(st('کنسل شده').sum),'badc')}
@@ -2694,6 +2696,7 @@ function viewReports(){
  dateDefaults();const a=parseDate(S.rf),b=parseDate(S.rt);const ok=a&&b&&keyOf(b)>=keyOf(a);const R=ok?reportV2(keyOf(a),keyOf(b)):null;const t=todayJ();
  let h=remindCard()+`<div class="card"><h2>گزارش (روزانه و بازه زمانی)</h2>${presetBar('r')}<div class="row"><div class="fld"><label>از تاریخ</label><input id="dFrom" value="${esc(S.rf)}" inputmode="numeric"></div><div class="fld"><label>تا تاریخ</label><input id="dTo" value="${esc(S.rt)}" inputmode="numeric"></div><button class="chip" id="dMonth">این ماه</button><button class="chip" id="dYear">امسال</button></div>
   <div class="hint">${ok?`از ${weekday(a)} ${faTxt(fmtD(a))} تا ${weekday(b)} ${faTxt(fmtD(b))} — ${fa(R.days)} روز · تاریخ‌ها را دلخواه وارد کنید (بدون محدودیت)`:'⚠ بازه نامعتبر'}</div>${R?mtx2(R)+statusBar(R):''}</div>`;
+ if(ok){const ML=mixList(keyOf(a),keyOf(b));h+=`<div class="card"><h2>لیست تسویه متنوع در بازه — ${fa(ML.length)} مورد · ${fa(ML.reduce((s,o)=>s+(o.amount||0),0))} ریال</h2><div class="hint">سفارش‌هایی که نوع تسویه‌شان نقد یا چک نیست (باروک، رسید، نسیه، کارت‌خوان، سفته و…) بر اساس تاریخ ارسال</div>${mixTable(ML,100)}</div>`}
  const tk=keyOf(t),over=S.orders.filter(o=>!o._dup&&o.status==='در انتظار دریافت'&&o._ship!=null&&o._ship<tk).sort((x,y)=>x._ship-y._ship);
  h+=`<div class="grid2"><div class="card"><h2>بارهای معوق — ${fa(over.length)}</h2><div class="hint">تاریخ ارسال گذشته و هنوز دریافت نشده</div>${over.length?over.slice(0,12).map(o=>`<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:5px 0"><span><b>${esc(o.company)}</b> <span class="muted">${esc(o.product||'')}</span></span><span class="muted">${faTxt(o.ship_date||'')}</span><span>${fa(o.amount)}</span></div>`).join(''):'<div class="muted">موردی نیست ✓</div>'}${over.length>12?`<div class="hint">و ${fa(over.length-12)} مورد دیگر</div>`:''}</div>`;
  if(ok){const m=new Map();S.orders.filter(o=>!o._dup&&o._buy!=null&&o._buy>=keyOf(a)&&o._buy<=keyOf(b)).forEach(o=>{const k=o.visitor||'نامشخص';const r=m.get(k)||{n:0,s:0};r.n++;r.s+=o.amount||0;m.set(k,r)});
@@ -2710,10 +2713,10 @@ function bindReports(){
 
 /* --- جدول روز به روز: نقد کل روز و چک کل روز --- */
 function dailyRows(from,to){const rows=[];const a=j2d(...Object.values(keyToObj(from))),b=j2d(...Object.values(keyToObj(to)));
- const m=new Map();const os=S.orders.filter(o=>!o._dup);const blank=()=>({reg:0,ship:0,ok:0,bad:0,wait:0,unk:0,okSum:0,waitSum:0,cash:0,chq:0});
+ const m=new Map();const os=S.orders.filter(o=>!o._dup);const blank=()=>({reg:0,ship:0,ok:0,bad:0,wait:0,unk:0,okSum:0,waitSum:0,cash:0,chq:0,mix:0});
  const g=k=>{let r=m.get(k);if(!r){r=blank();m.set(k,r)}return r};
  os.forEach(o=>{if(o._buy!=null&&o._buy>=from&&o._buy<=to&&(o.amount||0)>0)g(o._buy).reg++;
-  if(o._ship!=null&&o._ship>=from&&o._ship<=to&&o.company){const r=g(o._ship);r.ship++;if(o.settle_type==='نقد'&&o.status!=='کنسل شده')r.cash+=o.amount||0;
+  if(o._ship!=null&&o._ship>=from&&o._ship<=to&&o.company){const r=g(o._ship);r.ship++;if(o.settle_type==='نقد'&&o.status!=='کنسل شده')r.cash+=o.amount||0;else if(isMix(o))r.mix+=o.amount||0;
    if(o.status==='دریافت شده'){r.ok++;r.okSum+=o.amount||0}else if(o.status==='کنسل شده')r.bad++;else if(o.status==='در انتظار دریافت'){r.wait++;r.waitSum+=o.amount||0}else r.unk++}});
  S.cheques.forEach(c=>{if(c._key!=null&&c._key>=from&&c._key<=to)g(c._key).chq+=c.amount||0});
  for(let j=a;j<=b;j++){const d=d2j(j),k=keyOf(d);rows.push(Object.assign({k,d,wd:weekday(d)},m.get(k)||blank()))}return rows}
@@ -2723,9 +2726,9 @@ function viewDaily(){
  const sm=k=>rows.reduce((s,r)=>s+r[k],0);
  return `<div class="card"><h2>جدول روزبه‌روز</h2>${presetBar('d')}<div class="row"><div class="fld"><label>از تاریخ</label><input id="dtFrom" value="${esc(S.tf)}" inputmode="numeric"></div><div class="fld"><label>تا تاریخ</label><input id="dtTo" value="${esc(S.tt)}" inputmode="numeric"></div>
   <button class="chip" id="dtYear">تا پایان اسفند</button></div><div class="hint">${rows.length?fa(rows.length)+' روز':'⚠ بازه نامعتبر'} · نقد کل روز: فاکتورهای نقدِ ارسالی همان روز · چک کل روز: چک‌های همان تاریخ · <span class="amt-ok">&nbsp;زیر ۵۰۰م&nbsp;</span> <span class="amt-yellow">&nbsp;۵۰۰م تا ۱ میلیارد&nbsp;</span> <span class="amt-bad">&nbsp;۱ تا ۱٫۵ میلیارد&nbsp;</span> <span class="amt-brown">&nbsp;۱٫۵ تا ۲ میلیارد&nbsp;</span> <span class="amt-navy">&nbsp;بالای ۲ میلیارد&nbsp;</span></div>
- <div class="scroll"><table><tr><th>تاریخ</th><th>روز</th><th>سفارش ثبت‌شده</th><th>بار ارسالی</th><th>نقد کل روز</th><th>چک کل روز</th><th>جمع نقد و چک</th><th>دریافت‌شده</th><th>کنسل</th><th>در انتظار</th><th>نامشخص</th><th>مبلغ دریافت‌شده</th></tr>
- <tr style="font-weight:700"><td colspan="2">جمع</td>${['reg','ship','cash','chq'].map(k=>`<td>${fa(sm(k))}</td>`).join('')}<td>${fa(sm('cash')+sm('chq'))}</td>${['ok','bad','wait','unk','okSum'].map(k=>`<td>${fa(sm(k))}</td>`).join('')}</tr>
- ${rows.map(r=>`<tr class="${r.wd==='جمعه'?'fri':''}"><td>${faTxt(fmtD(r.d))}</td><td>${r.wd}</td><td>${fa(r.reg)}</td><td>${fa(r.ship)}</td><td>${fa(r.cash)}</td><td>${fa(r.chq)}</td><td class="${sumTone(r.cash+r.chq)}"><b>${fa(r.cash+r.chq)}</b></td><td>${fa(r.ok)}</td><td>${fa(r.bad)}</td><td>${fa(r.wait)}</td><td>${fa(r.unk)}</td><td>${fa(r.okSum)}</td></tr>`).join('')}</table></div></div>`}
+ <div class="scroll"><table><tr><th>تاریخ</th><th>روز</th><th>سفارش ثبت‌شده</th><th>بار ارسالی</th><th>نقد کل روز</th><th>چک کل روز</th><th>تسویه متنوع</th><th>جمع نقد و چک</th><th>دریافت‌شده</th><th>کنسل</th><th>در انتظار</th><th>نامشخص</th><th>مبلغ دریافت‌شده</th></tr>
+ <tr style="font-weight:700"><td colspan="2">جمع</td>${['reg','ship','cash','chq','mix'].map(k=>`<td>${fa(sm(k))}</td>`).join('')}<td>${fa(sm('cash')+sm('chq'))}</td>${['ok','bad','wait','unk','okSum'].map(k=>`<td>${fa(sm(k))}</td>`).join('')}</tr>
+ ${rows.map(r=>`<tr class="${r.wd==='جمعه'?'fri':''}"><td>${faTxt(fmtD(r.d))}</td><td>${r.wd}</td><td>${fa(r.reg)}</td><td>${fa(r.ship)}</td><td>${fa(r.cash)}</td><td>${fa(r.chq)}</td><td>${r.mix?fa(r.mix):''}</td><td class="${sumTone(r.cash+r.chq)}"><b>${fa(r.cash+r.chq)}</b></td><td>${fa(r.ok)}</td><td>${fa(r.bad)}</td><td>${fa(r.wait)}</td><td>${fa(r.unk)}</td><td>${fa(r.okSum)}</td></tr>`).join('')}</table></div></div>`}
 
 /* --- سفارش‌ها: فیلترهای تفکیک‌شده و مرتب‌سازی --- */
 let _gmapN=-1,_gmap=null;
@@ -2800,9 +2803,9 @@ function viewGrowth(){const t=todayJ();const y=S.gy||t.y;const rows=monthRows(y)
  const gp=i=>{const p=rows[i-1];if(!p||!p.orders)return '—';const g=(rows[i].orders-p.orders)/p.orders*100;return `<span style="color:${g>=0?'var(--ok)':'var(--bad)'}">${g>=0?'▲':'▼'} ${faTxt(Math.abs(g).toFixed(0))}٪</span>`};
  return `<div class="card"><div class="row"><h2 style="margin:0">نمودار نقد و چک ماهانه — سال ${faTxt(y)}</h2><button class="chip" data-gy="${y-1}">◀ ${faTxt(y-1)}</button><button class="chip" data-gy="${y+1}">${faTxt(y+1)} ▶</button></div>
   <div class="hint"><span style="color:#1c7ed6">■</span> مبلغ نقد (فاکتورهای نقد، تاریخ خرید) &nbsp; <span style="color:#fd7e14">■</span> مبلغ چک (تاریخ چک) — مبالغ به ریال، ماه‌ها روی محور افقی</div>${growthChart(rows)}</div>
-  <div class="card"><h2>جدول ماهانه و درصد رشد سفارش‌ها</h2><div class="scroll"><table><tr><th>ماه</th><th>تعداد سفارش</th><th>مبلغ سفارش</th><th>رشد نسبت به ماه قبل</th><th>نقدی</th><th>چک</th></tr>
-  ${rows.map((r,i)=>`<tr><td>${r.nm}</td><td>${fa(r.n)}</td><td>${fa(r.orders)}</td><td>${gp(i)}</td><td>${fa(r.cash)}</td><td>${fa(r.chq)}</td></tr>`).join('')}
-  <tr style="font-weight:700"><td>جمع سال</td><td>${fa(tot('n'))}</td><td>${fa(tot('orders'))}</td><td></td><td>${fa(tot('cash'))}</td><td>${fa(tot('chq'))}</td></tr></table></div></div>`}
+  <div class="card"><h2>جدول ماهانه و درصد رشد سفارش‌ها</h2><div class="scroll"><table><tr><th>ماه</th><th>تعداد سفارش</th><th>مبلغ سفارش</th><th>رشد نسبت به ماه قبل</th><th>نقدی</th><th>چک</th><th>تسویه متنوع</th></tr>
+  ${rows.map((r,i)=>`<tr><td>${r.nm}</td><td>${fa(r.n)}</td><td>${fa(r.orders)}</td><td>${gp(i)}</td><td>${fa(r.cash)}</td><td>${fa(r.chq)}</td><td>${fa(r.mix)}</td></tr>`).join('')}
+  <tr style="font-weight:700"><td>جمع سال</td><td>${fa(tot('n'))}</td><td>${fa(tot('orders'))}</td><td></td><td>${fa(tot('cash'))}</td><td>${fa(tot('chq'))}</td><td>${fa(tot('mix'))}</td></tr></table></div></div>`}
 
 /* --- حساب شرکت‌ها: ستون‌های کامل و مرتب‌سازی --- */
 const ACC_COLS=[['name','شرکت'],['total','مجموع خرید'],['n','تعداد سفارش'],['cash','خرید نقد'],['chk','خرید چک'],['rasid','خرید رسید'],['baruk','خرید باروک'],['chqPast','چک تا امروز (تسویه‌شده)'],['chqFuture','چک آینده (تسویه‌نشده)'],['unk','نامشخص'],['bal','مانده برآوردی']];
@@ -3056,11 +3059,16 @@ if(!S.ret)S.ret={cols:[],rows:[],meta:null,loaded:false,q:'',lim:100};
 if(!S.hmode)S.hmode='sys';
 
 /* ---------- آمار یک روز (بر اساس تاریخ ارسال؛ سفارش‌های کنسل‌شده حساب نمی‌شوند) ---------- */
+/* تسویه متنوع = هر نوع تسویه غیر از «نقد» و «چک» */
+const isMix=o=>{const x=String(o.settle_type||'').trim();return !!x&&x!=='نقد'&&x!=='چک'&&o.status!=='کنسل شده'&&(o.amount||0)>0};
+function mixList(from,to,by){return S.orders.filter(o=>!o._dup&&o.company&&isMix(o)).filter(o=>{const k=by==='buy'?o._buy:(o._ship!=null?o._ship:o._buy);return k!=null&&k>=from&&k<=to}).sort((a,b)=>((by==='buy'?a._buy:(a._ship!=null?a._ship:a._buy))||0)-((by==='buy'?b._buy:(b._ship!=null?b._ship:b._buy))||0))}
+const mixRowsHtml=(L,lim)=>L.slice(0,lim||50).map(o=>`<tr><td>${faTxt(o.ship_date||o.buy_date||'')}</td><td style="text-align:right">${esc(o.company)}</td><td style="text-align:right">${esc(o.product||'')}</td><td><b>${fa(o.amount)}</b></td><td>${esc(o.settle_type||'')} ${esc(o.settle_terms||'')}</td><td>${esc(o.status||'')}</td></tr>`).join('');
+const mixTable=(L,lim)=>L.length?`<div class="scroll" style="max-height:34vh"><table style="min-width:0"><tr><th>تاریخ</th><th>شرکت</th><th>محصول</th><th>مبلغ (ریال)</th><th>نوع تسویه</th><th>وضعیت</th></tr>${mixRowsHtml(L,lim)}</table></div>${L.length>(lim||50)?`<div class="hint">و ${fa(L.length-(lim||50))} مورد دیگر</div>`:''}`:'<div class="muted">تسویه متنوعی در این بازه نیست ✓</div>';
 function dayStats(k,skipId){
- let n=0,cash=0;
- S.orders.forEach(o=>{if(o._dup||!o.company||o._ship!==k||o.status==='کنسل شده'||(skipId&&o.id===skipId))return;n++;if(o.settle_type==='نقد')cash+=o.amount||0});
+ let n=0,cash=0,mix=0,mixN=0;
+ S.orders.forEach(o=>{if(o._dup||!o.company||o._ship!==k||o.status==='کنسل شده'||(skipId&&o.id===skipId))return;n++;if(o.settle_type==='نقد')cash+=o.amount||0;else if(isMix(o)){mix+=o.amount||0;mixN++}});
  let chq=0;S.cheques.forEach(c=>{if(c._key===k)chq+=c.amount||0});
- return{n,cash,chq,tot:cash+chq}}
+ return{n,cash,chq,mix,mixN,tot:cash+chq}}
 /* آستانه‌ها (ریال) */
 const DAY_RED=1e9,DAY_WARN=7e8,DAY_MID=4e8,SUM_GREEN=5e8;
 const dayTone=v=>v>=DAY_RED?'bad':v>=DAY_WARN?'warn2':v>=DAY_MID?'orange':'ok';
@@ -3068,19 +3076,20 @@ const sumTone=v=>v>=2e9?'amt-navy':v>=1.5e9?'amt-brown':v>=DAY_RED?'amt-bad':v>=
 
 /* ---------- ۱) گزارش ۵‌روزه داشبورد ---------- */
 function remind3(){const t=todayJ(),tj=j2d(t.y,t.m,t.d);
- return [0,1,2,3,7].map(n=>{const d=d2j(tj+n),s=dayStats(keyOf(d));return{d,n:s.n,cash:s.cash,chq:s.chq}})}
+ return [0,1,2,3,7].map(n=>{const d=d2j(tj+n),s=dayStats(keyOf(d));return{d,n:s.n,cash:s.cash,chq:s.chq,mix:s.mix,mixN:s.mixN}})}
 function remindCard(){const L=reminders(),R3=remind3(),LB=['امروز','فردا','پس‌فردا','۳ روز بعد','۷ روز بعد'];
  const sum=(k)=>R3.reduce((s,r)=>s+r[k],0);
  return `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">یادآوری و گزارش ۷ روز آینده</h2>${'Notification' in window&&localStorage.getItem('ord_notify')!=='1'?'<button class="chip" id="rmNotify">🔔 فعال‌سازی اعلان ۷ صبح و ۲۱ شب</button>':'<span class="muted" style="font-size:12px">🔔 اعلان: ۷ صبح (امروز) و ۲۱ (فردا)</span>'}</div>
- <div class="scroll" style="margin-top:8px"><table style="min-width:0"><tr><th>روز</th><th>تعداد سفارش (ارسال)</th><th>مبلغ نقد روز (ریال)</th><th>مبلغ چک روز (ریال)</th><th>جمع روز (ریال)</th></tr>
- ${R3.map((r,i)=>`<tr><td style="text-align:right">${LB[i]} — ${weekday(r.d)} ${faTxt(fmtD(r.d))}${JC.holiday(r.d.y,r.d.m,r.d.d)?' <span class="hol">تعطیل</span>':''}</td><td>${fa(r.n)}</td><td>${fa(r.cash)}</td><td>${fa(r.chq)}</td><td><b>${fa(r.cash+r.chq)}</b></td></tr>`).join('')}</table></div>
+ <div class="scroll" style="margin-top:8px"><table style="min-width:0"><tr><th>روز</th><th>تعداد سفارش (ارسال)</th><th>مبلغ نقد روز (ریال)</th><th>مبلغ چک روز (ریال)</th><th>تسویه متنوع (ریال)</th><th>جمع نقد و چک (ریال)</th></tr>
+ ${R3.map((r,i)=>`<tr><td style="text-align:right">${LB[i]} — ${weekday(r.d)} ${faTxt(fmtD(r.d))}${JC.holiday(r.d.y,r.d.m,r.d.d)?' <span class="hol">تعطیل</span>':''}</td><td>${fa(r.n)}</td><td>${fa(r.cash)}</td><td>${fa(r.chq)}</td><td>${r.mix?fa(r.mix)+' <small class="muted">('+fa(r.mixN)+')</small>':'—'}</td><td><b>${fa(r.cash+r.chq)}</b></td></tr>`).join('')}</table></div>
+ ${(()=>{const t0=todayJ(),a=keyOf(t0),b=keyOf(d2j(j2d(t0.y,t0.m,t0.d)+7)),M=mixList(a,b);return M.length?`<h3 style="margin:10px 0 4px">تسویه متنوع ۷ روز آینده (${fa(M.length)} مورد)</h3>${mixTable(M,15)}`:''})()}
  ${L.length?L.map(x=>`<div style="margin:6px 0"><span class="st ${x.c}">●</span> ${x.t}</div>`).join(''):'<div class="muted" style="margin-top:6px">مورد دیگری برای پیگیری نیست ✓</div>'}</div>`}
 
 /* ---------- ۳) اعلان ۷ صبح (امروز) و ۲۱ شب (فردا) ---------- */
 const DG_T=['گزارش امروز','گزارش فردا'];
 function digestText(off){const t=todayJ(),d=d2j(j2d(t.y,t.m,t.d)+off),s=dayStats(keyOf(d));
  return{title:DG_T[off]+' — '+weekday(d)+' '+faTxt(fmtD(d)),
-  body:'تعداد سفارش: '+fa(s.n)+'\nمبلغ نقد روز: '+fa(s.cash)+' ریال\nمبلغ چک روز: '+fa(s.chq)+' ریال\nجمع روز: '+fa(s.tot)+' ریال'}}
+  body:'تعداد سفارش: '+fa(s.n)+'\nمبلغ نقد روز: '+fa(s.cash)+' ریال\nمبلغ چک روز: '+fa(s.chq)+' ریال\nتسویه متنوع: '+fa(s.mix)+' ریال'+(s.mixN?' ('+fa(s.mixN)+' مورد)':'')+'\nجمع نقد و چک: '+fa(s.tot)+' ریال'}}
 async function showNote(title,body,tag){
  try{const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();
   if(reg&&reg.showNotification){await reg.showNotification(title,{body,tag,icon:'icon-192.png',badge:'icon-192.png',lang:'fa',dir:'rtl'});return true}}catch(e){}
