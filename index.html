@@ -3610,6 +3610,92 @@ async function shopSync(){
  shopSyncing=false}
 document.addEventListener('click',e=>{if(e.target&&e.target.id==='cgShop')shopSync()});
 
+/* ================= فیلتر مثل اکسل (مرتب‌سازی + تیک مقادیر) + فیلتر گروه/زیرگروه ================= */
+const XF={st:{}};
+const xfS=k=>XF.st[k]||(XF.st[k]={sel:{}});
+const xfVal=v=>(v==null||v==='')?'(خالی)':String(v);
+function xfFilter(rows,k,skipCol){const s=xfS(k).sel,cs=Object.keys(s).filter(c=>c!==skipCol);if(!cs.length)return rows;return rows.filter(r=>cs.every(c=>s[c].has(xfVal(r[c]))))}
+const xfActive=(k,c)=>!!xfS(k).sel[c];
+const xfGCol=cols=>cols.find(c=>/^\s*گروه\s*$/.test(c))||'';
+const xfSCol=cols=>cols.find(c=>/^\s*زیر\s*گروه\s*$/.test(c))||'';
+/* پنجرهٔ فیلتر یک ستون */
+function xfOpen(o){ // {key,col,rows,sortDir,onSort,onChange}
+ const st=xfS(o.key),base=xfFilter(o.rows,o.key,o.col),cnt=new Map();
+ base.forEach(r=>{const v=xfVal(r[o.col]);cnt.set(v,(cnt.get(v)||0)+1)});
+ let vals=[...cnt.keys()];const numeric=vals.length&&vals.every(v=>v==='(خالی)'||isFinite(+String(v).replace(/[,٬]/g,'')));
+ vals.sort((a,b)=>numeric?((+String(a).replace(/[,٬]/g,'')||0)-(+String(b).replace(/[,٬]/g,'')||0)):a.localeCompare(b,'fa'));
+ const cur=st.sel[o.col],chk=new Set(cur?[...cur].filter(v=>cnt.has(v)):vals);
+ const LIM=400;let q='';
+ const m=modal(`<h2 style="margin-top:0">فیلتر ستون «${esc(o.col)}»</h2>
+  <div class="row"><button class="chip" id="xfA">⬆ مرتب‌سازی صعودی (الف→ی / کم→زیاد)</button><button class="chip" id="xfD">⬇ مرتب‌سازی نزولی</button></div>
+  <div class="fld" style="margin-top:8px"><input id="xfQ" placeholder="جستجو در مقادیر…"></div>
+  <div class="row" style="margin:6px 0"><label class="chk" style="display:flex"><input type="checkbox" id="xfAll"> <b>(انتخاب همه)</b></label><span class="muted" id="xfN" style="margin-right:auto"></span></div>
+  <div class="scroll" id="xfL" style="max-height:42vh;border:1px solid var(--line,#ddd);border-radius:8px;padding:4px 8px"></div>
+  <div class="row" style="margin-top:12px"><button class="btn" id="xfOk">تأیید</button><button class="btn sec" id="xfClr">حذف فیلتر این ستون</button><button class="btn sec" id="xfX">بستن</button></div>`);
+ const vis=()=>{const n=norm(q);return vals.filter(v=>!n||norm(v).includes(n))};
+ const paint=()=>{const v=vis(),sh=v.slice(0,LIM);
+  $('#xfL',m).innerHTML=sh.map((x,i)=>`<label class="chk" style="display:flex;align-items:center;gap:6px"><input type="checkbox" data-xv="${i}" ${chk.has(x)?'checked':''}> <span style="flex:1">${esc(x)}</span><small class="muted">${fa(cnt.get(x))}</small></label>`).join('')||'<div class="muted">موردی نیست</div>'+(v.length>LIM?`<div class="hint">${fa(LIM)} مورد اول نمایش داده شد؛ برای دیدن بقیه جستجو کنید.</div>`:'');
+  if(v.length>LIM)$('#xfL',m).insertAdjacentHTML('beforeend',`<div class="hint">${fa(LIM)} مورد اول نمایش داده شد؛ برای دیدن بقیه جستجو کنید.</div>`);
+  $$('[data-xv]',m).forEach(c=>c.onchange=()=>{const x=sh[+c.dataset.xv];c.checked?chk.add(x):chk.delete(x);sync()});
+  sync(v)};
+ const sync=v=>{v=v||vis();const all=v.length&&v.every(x=>chk.has(x));$('#xfAll',m).checked=!!all;$('#xfN',m).textContent=fa(chk.size)+' از '+fa(vals.length)+' انتخاب'};
+ $('#xfQ',m).oninput=e=>{q=e.target.value;chk.clear();(norm(q)?vis():vals).forEach(x=>chk.add(x));paint()};
+ $('#xfAll',m).onchange=e=>{vis().forEach(x=>e.target.checked?chk.add(x):chk.delete(x));paint()};
+ $('#xfA',m).onclick=()=>{m.close();o.onSort(1)};$('#xfD',m).onclick=()=>{m.close();o.onSort(-1)};
+ $('#xfX',m).onclick=()=>m.close();
+ $('#xfClr',m).onclick=()=>{delete st.sel[o.col];m.close();o.onChange()};
+ $('#xfOk',m).onclick=()=>{if(chk.size>=vals.length&&vals.every(x=>chk.has(x)))delete st.sel[o.col];else st.sel[o.col]=new Set(chk);m.close();o.onChange()};
+ paint()}
+/* دکمهٔ ▾ کنار عنوان ستون‌ها */
+function xfHeads(tbl,cols,off,o){const ths=[...tbl.querySelectorAll('tr:first-child th')].slice(off);
+ ths.forEach((th,i)=>{const c=cols[i];if(c==null||/لینک تصویر|تصویر|عکس/.test(c))return;const b=document.createElement('span');b.className='xfb'+(xfActive(o.key,c)?' on':'');b.textContent='▾';b.title='فیلتر و مرتب‌سازی مثل اکسل';
+  b.style.cssText='display:inline-block;margin-right:4px;padding:0 5px;border-radius:4px;cursor:pointer;'+(xfActive(o.key,c)?'background:var(--pri,#f26a00);color:#fff':'background:rgba(0,0,0,.08)');
+  b.onclick=e=>{e.stopPropagation();xfOpen({key:o.key,col:c,rows:o.rows(),onSort:d=>o.onSort(c,d),onChange:o.onChange})};th.appendChild(b)})}
+/* نوار فیلتر گروه / زیرگروه */
+function xfGroupBar(host,key,cols,rows,onChange){
+ let box=document.getElementById('xfbar_'+key);if(!box){box=document.createElement('div');box.id='xfbar_'+key;box.className='card';box.style.margin='8px 0';host.parentNode.insertBefore(box,host)}
+ const g=xfGCol(cols),s=xfSCol(cols);if(!g){box.remove();return}
+ const st=xfS(key),selG=st.sel[g]&&st.sel[g].size===1?[...st.sel[g]][0]:'',selS=s&&st.sel[s]&&st.sel[s].size===1?[...st.sel[s]][0]:'';
+ const gc=new Map();rows.forEach(r=>{const v=xfVal(r[g]);gc.set(v,(gc.get(v)||0)+1)});
+ const sc=new Map();rows.filter(r=>!selG||xfVal(r[g])===selG).forEach(r=>{if(!s)return;const v=xfVal(r[s]);sc.set(v,(sc.get(v)||0)+1)});
+ const opt=(m,sel)=>[...m.entries()].sort((a,b)=>a[0].localeCompare(b[0],'fa')).map(([k,n])=>`<option value="${esc(k)}" ${k===sel?'selected':''}>${esc(k)} (${fa(n)})</option>`).join('');
+ box.innerHTML=`<div class="row"><div class="fld"><label>گروه</label><select id="xg_${key}"><option value="">همهٔ گروه‌ها</option>${opt(gc,selG)}</select></div>${s?`<div class="fld"><label>زیرگروه</label><select id="xs_${key}"><option value="">همهٔ زیرگروه‌ها</option>${opt(sc,selS)}</select></div>`:''}<button class="chip" id="xr_${key}" style="align-self:flex-end">همهٔ فیلترها پاک شود</button></div>`;
+ $('#xg_'+key).onchange=e=>{const v=e.target.value;if(v)st.sel[g]=new Set([v]);else delete st.sel[g];if(s)delete st.sel[s];onChange()};
+ if(s)$('#xs_'+key).onchange=e=>{const v=e.target.value;if(v)st.sel[s]=new Set([v]);else delete st.sel[s];onChange()};
+ $('#xr_'+key).onclick=()=>{XF.st[key]={sel:{}};if(key==='cat'){S.catF={};S.catQ=''}onChange()}}
+/* ---- جدول کالا ---- */
+const _xfCF=catFiltered;catFiltered=function(){return xfFilter(_xfCF(),'cat')};
+const _xfDC=drawCatalog;
+drawCatalog=function(){_xfDC();
+ const tb=document.querySelector('#cgbox table.cgt'),cols=visCols();if(!tb)return;
+ xfHeads(tb,cols,catEdit()?1:0,{key:'cat',rows:()=>S.cat.rows,onSort:(c,d)=>{S.catSort={c,d};S.catLimit=100;drawCatalog()},onChange:()=>{S.catLimit=100;drawCatalog()}});
+ const host=$('#cgbox');if(host)xfGroupBar(host,'cat',S.cat.cols,S.cat.rows,()=>{S.catLimit=100;drawCatalog()});
+ const c=$('#cgClear');if(c&&!c._xf){c._xf=1;c.addEventListener('click',()=>{XF.st.cat={sel:{}}},true)}};
+/* ---- لیست ضایعات / مرجوعی: اضافه‌شدن گروه و زیرگروه از جدول کالا ---- */
+function retEnrich(){const R=S.ret,cc=S.cat||{cols:[],rows:[]},g=xfGCol(cc.cols),s=xfSCol(cc.cols);
+ if(R._en&&R._en.a===R.rows&&R._en.b===cc.rows)return R._en;
+ let cols=R.cols.slice(),rows=R.rows;
+ if(g&&cc.rows.length){const kc=catCodeCol(),nc=cc.cols.find(c=>/نام کالا|^نام$/.test(c))||'';
+  const rk=R.cols.find(c=>/کد|code|بارکد|barcode/i.test(c)),rn=R.cols.find(c=>/نام/.test(c));
+  const mk=new Map(),mn=new Map();cc.rows.forEach(r=>{const v={g:r[g],s:s?r[s]:''};if(kc&&r[kc]!=null)mk.set(String(r[kc]).trim(),v);if(nc&&r[nc]!=null)mn.set(norm(r[nc]),v)});
+  const add=[];if(!cols.includes(g))add.push(g);if(s&&!cols.includes(s))add.push(s);
+  rows=R.rows.map(r=>{const v=(rk&&mk.get(String(r[rk]==null?'':r[rk]).trim()))||(rn&&mn.get(norm(r[rn])))||null;const o=Object.assign({},r);if(add.includes(g))o[g]=v?v.g:'';if(s&&add.includes(s))o[s]=v?v.s:'';return o});
+  cols=cols.concat(add)}
+ return R._en={a:R.rows,b:cc.rows,cols,rows}}
+drawRet=function(){
+ const R=S.ret;if(!$('#rtbox'))return;
+ if(!S.catLoaded&&!S.catLoading&&typeof loadCat==='function'&&!R._cl){R._cl=1;Promise.resolve(loadCat()).then(()=>{if($('#rtbox'))drawRet()}).catch(()=>{})}
+ const E=retEnrich(),q=norm(R.q);
+ let a=xfFilter(E.rows.filter(r=>!q||E.cols.some(c=>norm(r[c]).includes(q))),'ret');
+ if(R.sort){const {c,d}=R.sort;a=a.slice().sort((x,y)=>{const u=x[c],v=y[c],nu=typeof u==='number'&&typeof v==='number';return (nu?u-v:String(u==null?'':u).localeCompare(String(v==null?'':v),'fa'))*d})}
+ $('#rtCount').textContent=fa(a.length)+' مورد از '+fa(R.rows.length);
+ $('#rtbox').innerHTML=R.rows.length?`<div class="scroll"><table class="cgt"><tr>${E.cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr>${a.slice(0,R.lim).map(r=>`<tr>${E.cols.map(c=>`<td>${r[c]==null?'':(typeof r[c]==='number'?fmtNum(r[c]):esc(r[c]))}</td>`).join('')}</tr>`).join('')}</table></div>${a.length>R.lim?`<div style="text-align:center;margin-top:10px"><button class="btn sec" id="rtMore">نمایش بیشتر (${fa(a.length-R.lim)})</button></div>`:''}`:'<div class="card muted">لیست مرجوعی هنوز خالی است.</div>';
+ const mb=$('#rtMore');if(mb)mb.onclick=()=>{R.lim+=200;drawRet()};
+ if(R.rows.length){const redraw=()=>{R.lim=100;drawRet()};
+  xfHeads(document.querySelector('#rtbox table.cgt'),E.cols,0,{key:'ret',rows:()=>E.rows,onSort:(c,d)=>{R.sort={c,d};redraw()},onChange:redraw});
+  xfGroupBar($('#rtbox'),'ret',E.cols,E.rows,redraw)}
+ const x=$('#rtX');if(x)x.onclick=()=>download('returns-list.csv',csv(a,E.cols.map(c=>[c,c])))};
+
 return {role:()=>role,punch:punchDo,punchSet:punchSet,punchView,perms,ownerView,clerkView,clerkLogin,bind,reset,boot,retry,refresh,sec:secGo,sub:subGo,newOrder:()=>openOrder(),afterLogin:async()=>{role=null;S.loaded=false;S.failed=null;await loadMe()}};
 })();
 
