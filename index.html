@@ -3730,6 +3730,34 @@ drawCatalog=function(){_xfDC2();
   $('#cgXx').onclick=()=>catXlsx(catFiltered(),visCols(),'catalog-filtered.xlsx');
   $('#cgXa').onclick=()=>{virtCols();catXlsx(S.cat.rows,S.cat.cols,'catalog-full.xlsx')}}};
 
+/* ================= حقوق: جدول ماهانه (دریافت/پرداخت) + ماتریس نفرات × ۱۲ ماه ================= */
+viewHrPaySys=function(){
+ const y=hrMonth().y,ppl=activePeople();
+ const rows=[];for(let mo=1;mo<=12;mo++){const mk=y+'/'+pad(mo);const o={mo,n:0,base:0,ot:0,bonus:0,allow:0,short:0,adv:0,ded:0,net:0,cells:{}};
+  ppl.forEach(p=>{const c=calcPay(p,y,mo);o.cells[p.id]=c.net;if(!c.net&&!c.basePay&&!c.adj.length&&!c.R.present&&!c.manual)return;o.n++;o.base+=c.basePay;o.ot+=c.otPay;o.short+=c.shortDed;
+   c.adj.forEach(a=>{const v=+a.amount||0;if(a.kind==='bonus')o.bonus+=v;else if(a.kind==='allowance')o.allow+=v;else if(a.kind==='advance')o.adv+=v;else if(a.kind==='deduction')o.ded+=v});
+   if(c.manual&&c.manual.bonus)o.bonus+=+c.manual.bonus||0;o.net+=c.net});
+  o.get=o.base+o.ot+o.bonus+o.allow;o.pay=o.short+o.adv+o.ded;rows.push(o)}
+ const T=k=>rows.reduce((s,r)=>s+r[k],0);
+ const t1=`<div class="card"><h2>حقوق سال ${faTxt(y)} — جدول ماهانه</h2><div class="row"><div class="fld" style="max-width:120px"><label>سال</label><input id="hmY" value="${y}" inputmode="numeric"></div><select id="hmM" style="display:none"><option value="${hrMonth().m}" selected></option></select><button class="chip" id="hpX">خروجی اکسل</button></div>
+ <div class="hint">هر ردیف یک ماه است. «دریافت‌ها» = حقوق پایه + اضافه‌کار + پاداش + مزایا؛ «پرداخت‌ها/کسورات» = کسر کم‌کاری + مساعده + کسورات. روی نام ماه بزنید تا فیش‌های همان ماه چاپ شود.</div>
+ <div class="scroll"><table><tr><th>ماه</th><th>تعداد نفر</th><th>حقوق پایه</th><th>اضافه‌کار</th><th>پاداش</th><th>مزایا</th><th>جمع دریافت‌ها</th><th>کسر کم‌کاری</th><th>مساعده</th><th>کسورات</th><th>جمع کسورات و پرداخت‌ها</th><th>خالص حقوق ماه</th></tr>
+ ${rows.map(r=>`<tr><td style="text-align:right"><a href="#" data-mo="${r.mo}"><b>${MONTHS[r.mo-1]}</b></a></td><td>${fa(r.n)}</td><td>${fa(r.base)}</td><td>${fa(r.ot)}</td><td>${fa(r.bonus)}</td><td>${fa(r.allow)}</td><td><b>${fa(r.get)}</b></td><td>${fa(r.short)}</td><td>${fa(r.adv)}</td><td>${fa(r.ded)}</td><td>${fa(r.pay)}</td><td><b>${fa(r.net)}</b></td></tr>`).join('')}
+ <tr style="font-weight:700;background:var(--bg)"><td>جمع سال</td><td></td><td>${fa(T('base'))}</td><td>${fa(T('ot'))}</td><td>${fa(T('bonus'))}</td><td>${fa(T('allow'))}</td><td>${fa(T('get'))}</td><td>${fa(T('short'))}</td><td>${fa(T('adv'))}</td><td>${fa(T('ded'))}</td><td>${fa(T('pay'))}</td><td>${fa(T('net'))}</td></tr></table></div></div>`;
+ const t2=`<div class="card"><h2>خالص حقوق هر نفر در ۱۲ ماه سال ${faTxt(y)}</h2><div class="hint">روی هر مبلغ بزنید تا جزئیات تعدیلات (پاداش، مزایا، مساعده، کسورات) آن ماه باز شود؛ روی نام نفر بزنید تا فیش ماه جاری او باز شود.</div>
+ <div class="scroll"><table><tr><th>نام</th>${MONTHS.map(x=>`<th>${x}</th>`).join('')}<th>جمع سال</th></tr>
+ ${ppl.map(p=>{const tot=rows.reduce((s,r)=>s+(r.cells[p.id]||0),0);return `<tr><td style="text-align:right"><b>${esc(p.name)}</b></td>${rows.map(r=>`<td><a href="#" data-pm="${esc(p.id)}|${r.mo}">${r.cells[p.id]?fa(r.cells[p.id]):'—'}</a></td>`).join('')}<td><b>${fa(tot)}</b></td></tr>`}).join('')||'<tr><td colspan="14" class="muted">نفری ثبت نشده</td></tr>'}
+ <tr style="font-weight:700;background:var(--bg)"><td>جمع</td>${rows.map(r=>`<td>${fa(r.net)}</td>`).join('')}<td>${fa(T('net'))}</td></tr></table></div></div>`;
+ window._hrRows=rows;return t1+t2};
+bindHrPaySys=function(){
+ $('#hmY').onchange=()=>{const y=+toEn($('#hmY').value);if(y>=1300&&y<=1500){S.hm={y,m:hrMonth().m};render()}};
+ $$('[data-mo]').forEach(a=>a.onclick=e=>{e.preventDefault();S.hm={y:hrMonth().y,m:+a.dataset.mo};openSlips(activePeople())});
+ $$('[data-pm]').forEach(a=>a.onclick=e=>{e.preventDefault();const [id,mo]=a.dataset.pm.split('|');S.hm={y:hrMonth().y,m:+mo};openAdj(hrS().people.find(x=>x.id===id))});
+ $('#hpX').onclick=()=>{const rows=window._hrRows||[],ppl=activePeople();
+  const s1=[['ماه','تعداد نفر','حقوق پایه','اضافه‌کار','پاداش','مزایا','جمع دریافت‌ها','کسر کم‌کاری','مساعده','کسورات','جمع کسورات','خالص']].concat(rows.map(r=>[MONTHS[r.mo-1],r.n,r.base,r.ot,r.bonus,r.allow,r.get,r.short,r.adv,r.ded,r.pay,r.net]));
+  const s2=[['نام'].concat(MONTHS,['جمع'])].concat(ppl.map(p=>[p.name].concat(rows.map(r=>r.cells[p.id]||0),[rows.reduce((s,r)=>s+(r.cells[p.id]||0),0)])));
+  xfDlBlob('حقوق-'+hrMonth().y+'.xlsx',buildXlsx([{name:'ماهانه',rows:s1},{name:'نفرات در ماه',rows:s2}]))}};
+
 return {role:()=>role,punch:punchDo,punchSet:punchSet,punchView,perms,ownerView,clerkView,clerkLogin,bind,reset,boot,retry,refresh,sec:secGo,sub:subGo,newOrder:()=>openOrder(),afterLogin:async()=>{role=null;S.loaded=false;S.failed=null;await loadMe()}};
 })();
 
