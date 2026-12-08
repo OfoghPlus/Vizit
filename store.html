@@ -53,6 +53,7 @@ h2.sec{font-size:17px;margin:18px 0 10px}
 .dis{background:#7c3aed!important;color:#fff!important;font-size:15px!important;font-weight:900!important;padding:2px 9px!important;border-radius:10px!important}
 .terms{background:#f5f3ff;border:1px solid #ddd6fe;border-radius:12px;padding:10px;font-size:13px;line-height:1.9;margin-bottom:8px}.terms b{color:#7c3aed}
 .pdt{margin:-2px 0 8px;padding:10px;border:1px dashed #0f9d7a;border-radius:12px;background:#f0fdf9}.pdt code{direction:ltr;display:block;font-size:16px;letter-spacing:1px;word-break:break-all}
+html,body{max-width:100vw;overflow-x:hidden}body{overflow-wrap:anywhere}.box,.opt,.opt span,.terms,.pdt{min-width:0;max-width:100%}.fix{width:100%;max-width:100vw}
 </style></head><body>
 <div class="top"><div class="row" id="tb"></div></div>
 <main id="v"></main>
@@ -131,7 +132,7 @@ function topbar(){const t=$('#tb');
  else if(V.name==='list')t.innerHTML=`<button class="ib" data-back>➜</button><div class="sbox"><i>🔍</i><input id="q" placeholder="جستجو…" value="${E(ctx.q)}" enterkeyhint="search"></div>`;
  else{const T={cart:['سبد خرید',SHOP],checkout:['تکمیل سفارش',SHOP],done:['سفارش ثبت شد',SHOP],orders:['پروفایل و سابقه خرید',SHOP],track:['پیگیری سفارش',SHOP]}[V.name]||['',''];
   t.innerHTML=`<button class="ib" data-back>✕</button><div><div class="ttl">${T[0]}</div><div class="sub">${T[1]}</div></div>`}}
-function draw(){topbar();bars();({home,cats,list,cart:cartPage,checkout,done,orders,track})[V.name]()}
+function draw(){try{topbar();bars();({home,cats,list,cart:cartPage,checkout,done,orders,track})[V.name]()}catch(e){$('#v').innerHTML='<div class="box"><b>خطا در نمایش صفحه</b><p class="muted" dir="ltr">'+E(String(e&&e.message||e))+'</p><button class="btn" onclick="location.reload()">بارگذاری دوباره</button></div>'}}
 /* ---------- خانه / دسته‌ها ---------- */
 let homeItems=[];const paintHome=()=>{if($('#hl'))$('#hl').innerHTML=homeItems.map(pcard).join('');const h=$('#hh');if(h){h.style.display=homeItems.length?'':'none';$('#hl').style.display=homeItems.length?'':'none'}};
 function tiles(){return `<div class="tiles">${groups.map((g,i)=>`<button class="tile" data-g="${i}"><b>${E(g.g)}</b><div class="im">${g.img?`<img loading="lazy" src="${E(g.img)}" alt="" onerror="this.replaceWith('🛍')">`:'🛍'}</div></button>`).join('')}</div>`}

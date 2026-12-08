@@ -1644,8 +1644,8 @@ function body(sub){
  if(S.failed)return wrap(`<div class="card"><p>${esc(S.failed)}</p><p class="muted">اگر هنوز اسکریپت پایگاه داده (supabase_schema.sql) را اجرا نکرده‌اید، ابتدا آن را اجرا کنید.</p><button class="btn block" onclick="ORD.retry()">تلاش دوباره</button></div>`,'err');
  if(!S.loaded){ensureData();return '<p class="muted">در حال بارگذاری…</p>'}
  const key=S.sec+'.'+sub;
- const V={'mfin.dash':viewReports,'mfin.orders':viewOrders,'mfin.chq':viewCheques,'mfin.cash':viewCash,'mfin.rem':viewNotes,'sales.settle':viewSettle,'dash.notes':viewNotes,'dash.reports':viewReports,'dash.liquid':viewLiquid,'dash.daily':viewDaily,'orders.list':viewOrders,'orders.table':viewOrders,'finance.cheques':viewCheques,'finance.growth':viewGrowth,'finance.cash':viewCash,'finance.accounts':viewAccounts,'finance.profit':viewProfit,'sales.entry':viewSalesEntry,'sales.import':viewSalesImport,'sales.table':viewSalesTable,'sales.charts':viewSalesCharts,'sales.methods':viewSalesMethods,'catalog.list':viewCatalog,'catalog.import':viewCatImport,'catalog.returns':viewRetList,'orders.qr':viewQr,'hr.log':viewHrLog,'hr.sheet':viewHrSheet,'hr.pay':viewHrPay,'hr.slip':viewHrSlip,'catalog.groups':viewGroups,'hr.people':viewHrPeople,'hr.hol':viewHrHol,'info.companies':viewCompanies,'info.requests':viewRequests,'settings.users':viewUsers,'acct.main':viewAcct}[key];
- return wrap(V(),key,key.startsWith('orders.')||key==='dash.reports'||key==='mfin.orders'||key==='mfin.dash')}
+ const V={'mfin.dash':mfDash,'mfin.orders':mfOrd,'mfin.chq':mfChq,'mfin.cash':mfCash,'mfin.rem':viewNotes,'sales.settle':viewSettle,'dash.notes':viewNotes,'dash.reports':viewReports,'dash.liquid':viewLiquid,'dash.daily':viewDaily,'orders.list':viewOrders,'orders.table':viewOrders,'finance.cheques':viewCheques,'finance.growth':viewGrowth,'finance.cash':viewCash,'finance.accounts':viewAccounts,'finance.profit':viewProfit,'sales.entry':viewSalesEntry,'sales.import':viewSalesImport,'sales.table':viewSalesTable,'sales.charts':viewSalesCharts,'sales.methods':viewSalesMethods,'catalog.list':viewCatalog,'catalog.import':viewCatImport,'catalog.returns':viewRetList,'orders.qr':viewQr,'hr.log':viewHrLog,'hr.sheet':viewHrSheet,'hr.pay':viewHrPay,'hr.slip':viewHrSlip,'catalog.groups':viewGroups,'hr.people':viewHrPeople,'hr.hol':viewHrHol,'info.companies':viewCompanies,'info.requests':viewRequests,'settings.users':viewUsers,'acct.main':viewAcct}[key];
+ return wrap(V(),key,key.startsWith('orders.')||key==='dash.reports')}
 const setupBox=()=>`<div class="note"><b>راه‌اندازی لازم است</b><br>حساب شما هنوز در جدول کاربران سفارش‌ها (ord_staff) به‌عنوان مدیر ثبت نشده یا جدول‌ها ساخته نشده‌اند. فایل supabase_schema.sql را در Supabase اجرا و دستور ثبت مدیر انتهای آن را اجرا کنید.</div>`;
 function ownerView(){
  if(role===null){if(!roleLoading)loadMe().then(render);return '<p class="muted">در حال بررسی دسترسی…</p>'}
@@ -1670,7 +1670,7 @@ async function clerkLogin(){
 function bind(){
  const app=document.getElementById('app');const roots=app.querySelectorAll('.ord-root[data-v]');app.classList.toggle('wide',roots.length>0&&![...roots].every(r=>r.dataset.v==='login'));
  const c=[...roots].find(r=>!['nav','login','err'].includes(r.dataset.v));if(!c||!S.loaded)return;
- const f={'mfin.dash':bindReports,'mfin.orders':bindOrders,'mfin.chq':bindChq,'mfin.cash':bindCash,'mfin.rem':bindNotes,'sales.settle':bindSettle,'dash.notes':bindNotes,'dash.reports':bindReports,'dash.daily':bindDaily,'dash.liquid':bindLiquid,'orders.list':bindOrders,'orders.table':bindOrders,'finance.cheques':bindChq,'finance.growth':bindGrowth,'finance.cash':bindCash,'finance.accounts':bindAccounts,'finance.profit':bindProfit,'sales.entry':bindSalesEntry,'sales.import':bindSalesImport,'sales.table':bindSalesTable,'sales.charts':bindSalesCharts,'sales.methods':bindSalesMethods,'catalog.list':bindCatalog,'catalog.import':bindCatImport,'catalog.returns':bindRetList,'orders.qr':bindQr,'hr.log':bindHrLog,'hr.sheet':bindHrSheet,'hr.pay':bindHrPay,'hr.slip':bindHrSlip,'catalog.groups':bindGroups,'hr.people':bindHrPeople,'hr.hol':bindHrHol,'info.companies':bindComp,'info.requests':bindReq,'settings.users':bindUsers,'settings.tools':()=>{bindTools();bindBackups();bindExport()},'acct.main':bindAcct}[c.dataset.v];if(f)f()}
+ const f={'mfin.dash':mfBindDash,'mfin.orders':mfBindOrd,'mfin.chq':mfBindChq,'mfin.cash':mfBindCash,'mfin.rem':bindNotes,'sales.settle':bindSettle,'dash.notes':bindNotes,'dash.reports':bindReports,'dash.daily':bindDaily,'dash.liquid':bindLiquid,'orders.list':bindOrders,'orders.table':bindOrders,'finance.cheques':bindChq,'finance.growth':bindGrowth,'finance.cash':bindCash,'finance.accounts':bindAccounts,'finance.profit':bindProfit,'sales.entry':bindSalesEntry,'sales.import':bindSalesImport,'sales.table':bindSalesTable,'sales.charts':bindSalesCharts,'sales.methods':bindSalesMethods,'catalog.list':bindCatalog,'catalog.import':bindCatImport,'catalog.returns':bindRetList,'orders.qr':bindQr,'hr.log':bindHrLog,'hr.sheet':bindHrSheet,'hr.pay':bindHrPay,'hr.slip':bindHrSlip,'catalog.groups':bindGroups,'hr.people':bindHrPeople,'hr.hol':bindHrHol,'info.companies':bindComp,'info.requests':bindReq,'settings.users':bindUsers,'settings.tools':()=>{bindTools();bindBackups();bindExport()},'acct.main':bindAcct}[c.dataset.v];if(f)f()}
 function reset(){role=null;me=null;roleLoading=false;setupNeeded=false;Object.assign(S,{orders:[],companies:[],cheques:[],staff:[],subm:[],hr:null,hrLoaded:false,hrFailed:null,sales:[],salesLoaded:false,salesFailed:null,cat:{cols:[],rows:[],meta:null},catLoaded:false,catFailed:null,loaded:false,loading:false,failed:null,sec:'dash'})}
 const secGo=k=>{S.sec=k;render();window.scrollTo(0,0)};
 const subGo=k=>{S.subs[S.sec]=k;S.limit=0;render()};
@@ -3788,12 +3788,14 @@ if(!PT_SECS.includes("mfin"))PT_SECS.push("mfin");
   <div class="hint">فقط کارهای خود شما (امروز، عقب‌افتاده و ۳ روز آینده) — هر مسئول لیست مخصوص خودش را می‌بیند و اعلان یادآوری برای خودش می‌آید.</div>
   ${L.slice(0,8).map(x=>`<div class="row" style="align-items:center;gap:8px;border-top:1px solid var(--line);padding:6px 0;flex-wrap:nowrap"><input type="checkbox" data-tkd="${esc(x.id)}" style="width:20px;height:20px"><a href="#" data-tke="${esc(x.id)}" style="flex:1;${nOverdue(x)?'color:var(--bad);font-weight:700':''}">${esc(x.t||'')}</a><small class="muted">${esc(nWhen(x))}</small></div>`).join('')||'<div class="muted">کاری برای امروز و روزهای نزدیک ندارید ✓</div>'}${L.length>8?`<div class="muted">و ${fa(L.length-8)} مورد دیگر…</div>`:''}</div>`};
  viewReports=function(){return card()+oV.apply(this,arguments)};
- bindReports=function(){oB.apply(this,arguments);if(!$('#tkCard'))return;
+ window.__tkCard=card;
+ const tkBind=function(){if(!$('#tkCard'))return;
   const go=()=>{S.sec=(S.sec==='mfin')?'mfin':'dash';S.subs[S.sec]=S.sec==='mfin'?'rem':'notes';render()};
   $('#tkAll').onclick=go;$('#tkNew').onclick=()=>{try{nInit();openNote(null)}catch(e){}};
   const p=$('#tkPerm');if(p)p.onclick=async()=>{try{await Notification.requestPermission()}catch(e){}render()};
   $$('[data-tke]').forEach(a=>a.onclick=e=>{e.preventDefault();openNote(S.notes.items.find(z=>z.id===a.dataset.tke))});
-  $$('[data-tkd]').forEach(c=>c.onchange=()=>{const it=S.notes.items.find(z=>z.id===c.dataset.tkd);if(!it)return;it.u=Date.now();if(it.rep&&it.rep!=='none'){nShift(it);note('تکرار بعدی: '+nWhen(it))}else it.done=true;nSave();render()})}})();
+  $$('[data-tkd]').forEach(c=>c.onchange=()=>{const it=S.notes.items.find(z=>z.id===c.dataset.tkd);if(!it)return;it.u=Date.now();if(it.rep&&it.rep!=='none'){nShift(it);note('تکرار بعدی: '+nWhen(it))}else it.done=true;nSave();render()})};window.__tkBind=tkBind;
+ bindReports=function(){oB.apply(this,arguments);tkBind()}})();
 
 /* ================= پشتیبان‌گیری کامل و بازیابی ================= */
 ['shop_orders','shop_order_items','shop_customers','shop_products'].forEach((t,i)=>{if(!EXPORT_TABLES.some(x=>x[0]===t))EXPORT_TABLES.push([t,['سفارش‌های آنلاین','اقلام سفارش آنلاین','مشتریان فروشگاه','محصولات سایت'][i]])});
@@ -3861,6 +3863,124 @@ bindExport=function(){_bkExp();const full=$('#bkFull');if(!full)return;const inf
   catch(e){if(e&&e.net){return enqueue(path,opt)}throw e}};
  window.addEventListener('online',()=>{ui_();drain(false)});window.addEventListener('offline',ui_);
  setInterval(()=>{if(OF.q.length)drain(false);else ui_()},20000);setTimeout(()=>{ld().then(()=>drain(false))},3000)})();
+
+/* ================= «مالی محمد»: دفتر مالی مستقل (سفارش، چک، نقد) با داده‌های جدا + ورود از اکسل ================= */
+const MF={loaded:false,loading:false,err:null,d:{orders:[],chq:[],cash:[]},q:{orders:'',chq:'',cash:''},f:{chk:'',cst:''},tm:null,msg:''};
+const MF_KEY='mfin:data',MF_CAT={orders:'سفارش‌ها',chq:'چک‌ها',cash:'نقد'};
+const mfId=()=>'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const mfLive=k=>MF.d[k].filter(x=>!x.del);
+const mfJk=s=>{const p=parseDate(s);return p?keyOf(p):null};
+const mfDays=s=>{const p=parseDate(s),t=todayJ();return p?j2d(p.y,p.m,p.d)-j2d(t.y,t.m,t.d):null};
+function mfMerge(a,b){const m=new Map();(a||[]).concat(b||[]).forEach(x=>{const o=m.get(x.id);if(!o||(x.u||0)>=(o.u||0))m.set(x.id,x)});return [...m.values()].filter(x=>!x.del||Date.now()-(x.u||0)<60*864e5)}
+async function mfLoad(){if(MF.loading)return;MF.loading=true;
+ try{const r=await sb('/rest/v1/ord_meta?key=eq.'+encodeURIComponent(MF_KEY)+'&select=*',{auth:true});const v=r&&r[0]&&r[0].value;if(v){['orders','chq','cash'].forEach(k=>{MF.d[k]=Array.isArray(v[k])?v[k]:[]})}MF.loaded=true;MF.err=null}
+ catch(e){MF.err=err(e);MF.loaded=true}MF.loading=false;render()}
+const mfEnsure=()=>{if(!MF.loaded&&!MF.loading)mfLoad();return MF.loaded};
+function mfSave(){clearTimeout(MF.tm);MF.msg='در حال ذخیره…';MF.tm=setTimeout(async()=>{
+ try{let rem=null;try{const r=await sb('/rest/v1/ord_meta?key=eq.'+encodeURIComponent(MF_KEY)+'&select=*',{auth:true});rem=r&&r[0]&&r[0].value}catch(e){}
+  if(rem)['orders','chq','cash'].forEach(k=>{MF.d[k]=mfMerge(MF.d[k],rem[k])});
+  await sb('/rest/v1/ord_meta?on_conflict=key',{method:'POST',auth:true,body:{key:MF_KEY,value:{orders:MF.d.orders,chq:MF.d.chq,cash:MF.d.cash,at:Date.now()}},prefer:'resolution=merge-duplicates,return=minimal'});MF.msg='ذخیره شد ✓'}
+ catch(e){MF.msg='ذخیره نشد: '+err(e)}const el=$('#mfSt');if(el)el.textContent=MF.msg},500)}
+const mfWait=()=>`<div class="ord-root" data-v="mf-wait"><p class="muted">${MF.err?'خطا: '+esc(MF.err):'در حال بارگذاری دفتر مالی…'}</p></div>`;
+const mfHead=(t,extra)=>`<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${t}</h2><span class="muted" id="mfSt" style="font-size:12px">${esc(MF.msg)}</span></div><div class="hint">دفتر مستقل مالی محمد — داده‌های این بخش جدا از بقیهٔ برنامه ثبت و نگهداری می‌شود.</div>${extra||''}</div>`;
+const mfDateF=(id,v)=>`<div class="fld"><label>تاریخ</label><button type="button" class="datebtn" id="${id}">${v?'📅 '+esc(faTxt(v)):'📅 انتخاب تاریخ'}</button></div>`;
+function mfDateBind(m,id,get,set){$('#'+id,m).onclick=()=>{const p=parseDate(get())||todayJ();JC.openPicker(JC.jToIso(p.y,p.m,p.d),(iso,j)=>{set(fmtD(j));$('#'+id,m).textContent='📅 '+faTxt(get())})}}
+const mfSum=(L,f)=>L.reduce((s,x)=>s+(+x[f]||0),0);
+
+/* ---- ورود از اکسل ---- */
+const MF_FIELDS={
+ orders:[['d','تاریخ',/تاریخ|date/i],['n','مشتری / شرکت',/مشتری|شرکت|نام|طرف|customer/i],['t','شرح / کالا',/شرح|کالا|محصول|توضیح|عنوان/i],['a','مبلغ',/مبلغ|قیمت|جمع|amount|price/i],['paid','پرداخت‌شده',/پرداخت|دریافت|واریز|paid/i],['note','یادداشت',/یادداشت|ملاحظات|note/i]],
+ chq:[['d','تاریخ سررسید',/سررسید|تاریخ|date/i],['no','شماره / سریال',/شماره|سریال|serial|no/i],['bank','بانک',/بانک|bank/i],['n','طرف حساب',/طرف|نام|صاحب|شرکت|وجه/i],['a','مبلغ',/مبلغ|amount/i],['kind','نوع (دریافتی/پرداختی)',/نوع|kind|type/i],['st','وضعیت',/وضعیت|status/i],['note','توضیحات',/توضیح|یادداشت|note/i]],
+ cash:[['d','تاریخ',/تاریخ|date/i],['kind','نوع (دریافت/پرداخت)',/نوع|kind|type/i],['a','مبلغ',/مبلغ|amount/i],['method','روش',/روش|method/i],['note','شرح',/شرح|توضیح|یادداشت|note/i]]};
+const mfIsOut=v=>/پرداخت|خروج|out|برداشت|هزینه/i.test(String(v||''));
+function mfConv(k,o,unit){const a=v=>{const n=toNum(v);return n==null?0:Math.round(n*unit)};const dt=v=>v===''||v==null?'':(anyDateToStr(v)||'');
+ const b={id:mfId(),u:Date.now()};
+ if(k==='orders')return Object.assign(b,{d:dt(o.d),n:String(o.n||'').trim(),t:String(o.t||'').trim(),a:a(o.a),paid:a(o.paid),st:'open',note:String(o.note||'').trim()});
+ if(k==='chq'){const s=String(o.st||'');return Object.assign(b,{kind:mfIsOut(o.kind)?'out':'in',d:dt(o.d),no:String(o.no||'').trim(),bank:String(o.bank||'').trim(),n:String(o.n||'').trim(),a:a(o.a),st:/وصول|پاس|نقد|cleared/i.test(s)?'cleared':/برگشت|bounce/i.test(s)?'bounced':'pending',note:String(o.note||'').trim()})}
+ return Object.assign(b,{d:dt(o.d),kind:mfIsOut(o.kind)?'out':'in',a:a(o.a),method:String(o.method||'نقد').trim(),note:String(o.note||'').trim()})}
+function mfImport(k){const f=document.createElement('input');f.type='file';f.accept='.xlsx,.xlsm,.csv,.tsv,.txt';
+ f.onchange=async()=>{try{const file=f.files[0];if(!file)return;const t=await readTable(file);const F=MF_FIELDS[k],used=new Set();
+  const auto=F.map(([c,l,re])=>{const i=t.headers.findIndex((h,ix)=>!used.has(ix)&&re.test(h));if(i>=0)used.add(i);return i});
+  const m=modal(`<h2>ورود از اکسل — ${MF_CAT[k]}</h2><p class="muted">${fa(t.rows.length)} ردیف در فایل «${esc(file.name)}». ستون هر فیلد را مشخص کنید (خودکار حدس زده شد):</p>
+   ${F.map(([c,l],j)=>`<div class="row"><div class="fld" style="flex:1"><label>${l}</label><select data-mc="${c}"><option value="-1">— نادیده —</option>${t.headers.map((h,i)=>`<option value="${i}" ${auto[j]===i?'selected':''}>${esc(h)}</option>`).join('')}</select></div></div>`).join('')}
+   <div class="row"><div class="fld"><label>واحد مبالغ در فایل</label><select id="mfUnit"><option value="1">ریال</option><option value="10">تومان</option></select></div></div>
+   <div class="row" style="margin-top:10px"><button class="btn" id="mfGo">ورود ${fa(t.rows.length)} ردیف</button><button class="btn sec" id="mfX">انصراف</button></div>`);
+  $('#mfX',m).onclick=()=>m.close();
+  $('#mfGo',m).onclick=()=>{const idx={};$$('[data-mc]',m).forEach(s=>idx[s.dataset.mc]=+s.value);const unit=+$('#mfUnit',m).value;let n=0;
+   t.rows.forEach(r=>{const o={};Object.keys(idx).forEach(c=>{o[c]=idx[c]>=0?r[idx[c]]:''});const x=mfConv(k,o,unit);if(!x.a&&!x.n&&!x.t&&!x.no)return;MF.d[k].push(x);n++});
+   mfSave();m.close();note(fa(n)+' ردیف وارد شد ✓');render()}}catch(e){note('خطا در خواندن فایل: '+err(e))}};f.click()}
+function mfExport(k){const L=mfLive(k).sort((a,b)=>(mfJk(a.d)||0)-(mfJk(b.d)||0));
+ const rows={orders:[['تاریخ','مشتری / شرکت','شرح','مبلغ','پرداخت‌شده','مانده','وضعیت','یادداشت']].concat(L.map(x=>[x.d,x.n,x.t,x.a,x.paid,(x.a||0)-(x.paid||0),MF_ST[x.st]||'',x.note||''])),
+  chq:[['تاریخ سررسید','شماره','بانک','طرف حساب','مبلغ','نوع','وضعیت','توضیحات']].concat(L.map(x=>[x.d,x.no,x.bank,x.n,x.a,x.kind==='out'?'پرداختی':'دریافتی',MF_CST[x.st]||'',x.note||''])),
+  cash:[['تاریخ','نوع','مبلغ','روش','شرح']].concat(L.map(x=>[x.d,x.kind==='out'?'پرداخت':'دریافت',x.a,x.method||'',x.note||'']))}[k];
+ xfDlBlob('مالی-محمد-'+MF_CAT[k]+'.xlsx',buildXlsx([{name:MF_CAT[k],rows}]))}
+const MF_ST={open:'در جریان',done:'تحویل/انجام شد',cancel:'لغو'},MF_CST={pending:'در انتظار',cleared:'وصول/پاس شد',bounced:'برگشتی'};
+const mfBar=k=>`<div class="row"><button class="btn" id="mfAdd">＋ ثبت جدید</button><button class="chip" id="mfImp">⬆ ورود از اکسل</button><button class="chip" id="mfExp">⬇ خروجی اکسل</button><div class="fld" style="flex:1;min-width:140px"><input id="mfQ" placeholder="جستجو…" value="${esc(MF.q[k])}"></div></div>`;
+function mfBindBar(k,open){$('#mfAdd').onclick=()=>open(null);$('#mfImp').onclick=()=>mfImport(k);$('#mfExp').onclick=()=>mfExport(k);let t;$('#mfQ').oninput=e=>{MF.q[k]=e.target.value;clearTimeout(t);t=setTimeout(()=>{const p=e.target.selectionStart;render();const i=$('#mfQ');if(i){i.focus();i.setSelectionRange(p,p)}},250)}}
+const mfDel=(k,id)=>{const it=MF.d[k].find(x=>x.id===id);if(it){it.del=true;it.u=Date.now()}mfSave()};
+
+/* ---- سفارشات ---- */
+function mfOrd(){if(!mfEnsure())return mfWait();const q=norm(MF.q.orders);const L=mfLive('orders').filter(x=>!q||norm([x.n,x.t,x.note].join(' ')).includes(q)).sort((a,b)=>(mfJk(b.d)||0)-(mfJk(a.d)||0));
+ return `<div class="ord-root" data-v="mfin.orders">${mfHead('سفارشات مالی محمد',mfBar('orders'))}<div class="card"><div class="hint">${fa(L.length)} سفارش · جمع مبلغ: <b>${fa(mfSum(L,'a'))}</b> · پرداخت‌شده: <b>${fa(mfSum(L,'paid'))}</b> · مانده: <b>${fa(mfSum(L,'a')-mfSum(L,'paid'))}</b></div>
+ <div class="scroll"><table><tr><th>تاریخ</th><th>مشتری / شرکت</th><th>شرح</th><th>مبلغ</th><th>پرداخت‌شده</th><th>مانده</th><th>وضعیت</th><th></th></tr>
+ ${L.slice(0,300).map(x=>`<tr><td>${esc(faTxt(x.d||''))}</td><td style="text-align:right">${esc(x.n||'')}</td><td style="text-align:right">${esc(x.t||'')}</td><td>${fa(x.a)}</td><td>${fa(x.paid)}</td><td><b style="color:${(x.a||0)-(x.paid||0)>0?'var(--bad)':'inherit'}">${fa((x.a||0)-(x.paid||0))}</b></td><td>${MF_ST[x.st]||''}</td><td style="white-space:nowrap"><button class="btn sm" data-me="${x.id}">ویرایش</button> <button class="btn red sm" data-md="${x.id}">حذف</button></td></tr>`).join('')||'<tr><td colspan="8" class="muted">هنوز سفارشی ثبت نشده؛ «ثبت جدید» یا «ورود از اکسل» را بزنید.</td></tr>'}</table></div></div></div>`}
+function mfOrdOpen(x){const isNew=!x;x=Object.assign({d:fmtD(todayJ()),n:'',t:'',a:0,paid:0,st:'open',note:''},x||{});let d=x.d;
+ const m=modal(`<h2>${isNew?'سفارش جدید':'ویرایش سفارش'}</h2><div class="row">${mfDateF('mo_d',d)}${input('mo_n','مشتری / شرکت',x.n)}</div><div class="row">${input('mo_t','شرح / کالا',x.t)}</div><div class="row">${moneyIn('mo_a','مبلغ (ریال)',x.a||'')}${moneyIn('mo_p','پرداخت‌شده (ریال)',x.paid||'')}<div class="fld"><label>وضعیت</label><select id="mo_s">${Object.entries(MF_ST).map(([k,v])=>`<option value="${k}" ${x.st===k?'selected':''}>${v}</option>`).join('')}</select></div></div><div class="row">${input('mo_o','یادداشت',x.note)}</div>
+ <div class="row" style="margin-top:10px"><button class="btn" id="mo_ok">ذخیره</button><button class="btn sec" id="mo_x">انصراف</button></div>`);
+ mfDateBind(m,'mo_d',()=>d,v=>{d=v});$('#mo_x',m).onclick=()=>m.close();
+ $('#mo_ok',m).onclick=()=>{const o=isNew?{id:mfId()}:x;Object.assign(o,{d,n:$('#mo_n',m).value.trim(),t:$('#mo_t',m).value.trim(),a:toNum($('#mo_a',m).value)||0,paid:toNum($('#mo_p',m).value)||0,st:$('#mo_s',m).value,note:$('#mo_o',m).value.trim(),u:Date.now()});
+  if(isNew)MF.d.orders.push(o);else{const i=MF.d.orders.findIndex(z=>z.id===o.id);if(i>=0)MF.d.orders[i]=o}mfSave();m.close();render()}}
+function mfBindOrd(){if(!$('#mfAdd'))return;mfBindBar('orders',mfOrdOpen);$$('[data-me]').forEach(b=>b.onclick=()=>mfOrdOpen(MF.d.orders.find(z=>z.id===b.dataset.me)));$$('[data-md]').forEach(b=>b.onclick=()=>{if(confirm('حذف شود؟')){mfDel('orders',b.dataset.md);render()}})}
+
+/* ---- چک‌ها ---- */
+function mfChq(){if(!mfEnsure())return mfWait();const q=norm(MF.q.chq);
+ let L=mfLive('chq').filter(x=>(!MF.f.chk||x.kind===MF.f.chk)&&(!MF.f.cst||x.st===MF.f.cst)&&(!q||norm([x.n,x.no,x.bank,x.note].join(' ')).includes(q))).sort((a,b)=>(mfJk(a.d)||9e9)-(mfJk(b.d)||9e9));
+ const bar=mfBar('chq').replace('</div>',`<div class="fld"><select id="mfFk"><option value="">همه</option><option value="in" ${MF.f.chk==='in'?'selected':''}>دریافتی</option><option value="out" ${MF.f.chk==='out'?'selected':''}>پرداختی</option></select></div><div class="fld"><select id="mfFs"><option value="">همه وضعیت‌ها</option>${Object.entries(MF_CST).map(([k,v])=>`<option value="${k}" ${MF.f.cst===k?'selected':''}>${v}</option>`).join('')}</select></div></div>`);
+ return `<div class="ord-root" data-v="mfin.chq">${mfHead('ثبت و جدول چک‌ها',bar)}<div class="card"><div class="hint">${fa(L.length)} چک · دریافتی: <b>${fa(mfSum(L.filter(x=>x.kind!=='out'),'a'))}</b> · پرداختی: <b>${fa(mfSum(L.filter(x=>x.kind==='out'),'a'))}</b></div>
+ <div class="scroll"><table><tr><th>سررسید</th><th>نوع</th><th>شماره</th><th>بانک</th><th>طرف حساب</th><th>مبلغ</th><th>وضعیت</th><th></th></tr>
+ ${L.slice(0,300).map(x=>{const dd=x.st==='pending'?mfDays(x.d):null;const c=dd!=null&&dd<0?'var(--bad)':dd!=null&&dd<=7?'#b45309':'inherit';return `<tr><td style="color:${c};font-weight:${dd!=null&&dd<=7?700:400}">${esc(faTxt(x.d||'—'))}${dd!=null&&dd<0?' ⚠':''}</td><td>${x.kind==='out'?'پرداختی':'دریافتی'}</td><td>${esc(faTxt(x.no||''))}</td><td>${esc(x.bank||'')}</td><td style="text-align:right">${esc(x.n||'')}</td><td>${fa(x.a)}</td><td>${MF_CST[x.st]||''}</td><td style="white-space:nowrap">${x.st==='pending'?`<button class="btn sm" data-mok="${x.id}">وصول شد</button> `:''}<button class="btn sec sm" data-me="${x.id}">ویرایش</button> <button class="btn red sm" data-md="${x.id}">حذف</button></td></tr>`}).join('')||'<tr><td colspan="8" class="muted">چکی ثبت نشده است.</td></tr>'}</table></div></div></div>`}
+function mfChqOpen(x){const isNew=!x;x=Object.assign({kind:'in',d:fmtD(todayJ()),no:'',bank:'',n:'',a:0,st:'pending',note:''},x||{});let d=x.d;
+ const m=modal(`<h2>${isNew?'چک جدید':'ویرایش چک'}</h2><div class="row"><div class="fld"><label>نوع</label><select id="mc_k"><option value="in" ${x.kind!=='out'?'selected':''}>دریافتی</option><option value="out" ${x.kind==='out'?'selected':''}>پرداختی</option></select></div>${mfDateF('mc_d',d).replace('>تاریخ<','>تاریخ سررسید<')}${moneyIn('mc_a','مبلغ (ریال)',x.a||'')}</div><div class="row">${input('mc_no','شماره / سریال',x.no)}${input('mc_b','بانک',x.bank)}${input('mc_n','طرف حساب',x.n)}</div><div class="row"><div class="fld"><label>وضعیت</label><select id="mc_s">${Object.entries(MF_CST).map(([k,v])=>`<option value="${k}" ${x.st===k?'selected':''}>${v}</option>`).join('')}</select></div>${input('mc_o','توضیحات',x.note)}</div>
+ <div class="row" style="margin-top:10px"><button class="btn" id="mc_ok">ذخیره</button><button class="btn sec" id="mc_x">انصراف</button></div>`);
+ mfDateBind(m,'mc_d',()=>d,v=>{d=v});$('#mc_x',m).onclick=()=>m.close();
+ $('#mc_ok',m).onclick=()=>{const o=isNew?{id:mfId()}:x;Object.assign(o,{kind:$('#mc_k',m).value,d,no:$('#mc_no',m).value.trim(),bank:$('#mc_b',m).value.trim(),n:$('#mc_n',m).value.trim(),a:toNum($('#mc_a',m).value)||0,st:$('#mc_s',m).value,note:$('#mc_o',m).value.trim(),u:Date.now()});
+  if(isNew)MF.d.chq.push(o);else{const i=MF.d.chq.findIndex(z=>z.id===o.id);if(i>=0)MF.d.chq[i]=o}mfSave();m.close();render()}}
+function mfBindChq(){if(!$('#mfAdd'))return;mfBindBar('chq',mfChqOpen);$('#mfFk').onchange=e=>{MF.f.chk=e.target.value;render()};$('#mfFs').onchange=e=>{MF.f.cst=e.target.value;render()};
+ $$('[data-me]').forEach(b=>b.onclick=()=>mfChqOpen(MF.d.chq.find(z=>z.id===b.dataset.me)));$$('[data-md]').forEach(b=>b.onclick=()=>{if(confirm('حذف شود؟')){mfDel('chq',b.dataset.md);render()}});
+ $$('[data-mok]').forEach(b=>b.onclick=()=>{const it=MF.d.chq.find(z=>z.id===b.dataset.mok);if(it){it.st='cleared';it.u=Date.now();mfSave();render()}})}
+
+/* ---- جدول نقد و چک (ماهانه) + دفتر نقد ---- */
+function mfMonthly(){const mp={};const g=(d)=>{const p=parseDate(d);return p?p.y+'/'+pad(p.m):'بدون تاریخ'};
+ const z=k=>mp[k]||(mp[k]={ci:0,co:0,hi:0,ho:0});
+ mfLive('cash').forEach(x=>{const r=z(g(x.d));if(x.kind==='out')r.co+=+x.a||0;else r.ci+=+x.a||0});
+ mfLive('chq').forEach(x=>{if(x.st==='bounced')return;const r=z(g(x.d));if(x.kind==='out')r.ho+=+x.a||0;else r.hi+=+x.a||0});
+ return Object.keys(mp).sort().reverse().map(k=>Object.assign({m:k},mp[k]))}
+function mfCash(){if(!mfEnsure())return mfWait();const q=norm(MF.q.cash),M=mfMonthly();
+ const L=mfLive('cash').filter(x=>!q||norm([x.method,x.note].join(' ')).includes(q)).sort((a,b)=>(mfJk(b.d)||0)-(mfJk(a.d)||0));const T=f=>M.reduce((s,r)=>s+r[f],0);
+ return `<div class="ord-root" data-v="mfin.cash">${mfHead('جدول نقد و چک',mfBar('cash'))}
+ <div class="card"><h3>خلاصهٔ ماهانه</h3><div class="hint">چک‌ها بر اساس تاریخ سررسید حساب می‌شوند (چک برگشتی حساب نمی‌شود).</div><div class="scroll"><table><tr><th>ماه</th><th>نقد دریافتی</th><th>نقد پرداختی</th><th>چک دریافتی</th><th>چک پرداختی</th><th>خالص</th></tr>
+ ${M.map(r=>`<tr><td>${esc(faTxt(r.m))}</td><td>${fa(r.ci)}</td><td>${fa(r.co)}</td><td>${fa(r.hi)}</td><td>${fa(r.ho)}</td><td><b style="color:${r.ci+r.hi-r.co-r.ho<0?'var(--bad)':'inherit'}">${fa(r.ci+r.hi-r.co-r.ho)}</b></td></tr>`).join('')||'<tr><td colspan="6" class="muted">دادهای نیست</td></tr>'}
+ <tr style="font-weight:700;background:var(--bg)"><td>جمع</td><td>${fa(T('ci'))}</td><td>${fa(T('co'))}</td><td>${fa(T('hi'))}</td><td>${fa(T('ho'))}</td><td>${fa(T('ci')+T('hi')-T('co')-T('ho'))}</td></tr></table></div></div>
+ <div class="card"><h3>دفتر نقد (دریافت و پرداخت)</h3><div class="scroll"><table><tr><th>تاریخ</th><th>نوع</th><th>مبلغ</th><th>روش</th><th>شرح</th><th></th></tr>
+ ${L.slice(0,300).map(x=>`<tr><td>${esc(faTxt(x.d||''))}</td><td>${x.kind==='out'?'پرداخت':'دریافت'}</td><td>${fa(x.a)}</td><td>${esc(x.method||'')}</td><td style="text-align:right">${esc(x.note||'')}</td><td style="white-space:nowrap"><button class="btn sm" data-me="${x.id}">ویرایش</button> <button class="btn red sm" data-md="${x.id}">حذف</button></td></tr>`).join('')||'<tr><td colspan="6" class="muted">موردی ثبت نشده</td></tr>'}</table></div></div></div>`}
+function mfCashOpen(x){const isNew=!x;x=Object.assign({kind:'in',d:fmtD(todayJ()),a:0,method:'نقد',note:''},x||{});let d=x.d;
+ const m=modal(`<h2>${isNew?'ثبت نقد':'ویرایش'}</h2><div class="row"><div class="fld"><label>نوع</label><select id="mk_k"><option value="in" ${x.kind!=='out'?'selected':''}>دریافت</option><option value="out" ${x.kind==='out'?'selected':''}>پرداخت</option></select></div>${mfDateF('mk_d',d)}${moneyIn('mk_a','مبلغ (ریال)',x.a||'')}</div><div class="row">${input('mk_m','روش (نقد، کارت، …)',x.method)}${input('mk_o','شرح',x.note)}</div>
+ <div class="row" style="margin-top:10px"><button class="btn" id="mk_ok">ذخیره</button><button class="btn sec" id="mk_x">انصراف</button></div>`);
+ mfDateBind(m,'mk_d',()=>d,v=>{d=v});$('#mk_x',m).onclick=()=>m.close();
+ $('#mk_ok',m).onclick=()=>{const o=isNew?{id:mfId()}:x;Object.assign(o,{kind:$('#mk_k',m).value,d,a:toNum($('#mk_a',m).value)||0,method:$('#mk_m',m).value.trim(),note:$('#mk_o',m).value.trim(),u:Date.now()});
+  if(isNew)MF.d.cash.push(o);else{const i=MF.d.cash.findIndex(z=>z.id===o.id);if(i>=0)MF.d.cash[i]=o}mfSave();m.close();render()}}
+function mfBindCash(){if(!$('#mfAdd'))return;mfBindBar('cash',mfCashOpen);$$('[data-me]').forEach(b=>b.onclick=()=>mfCashOpen(MF.d.cash.find(z=>z.id===b.dataset.me)));$$('[data-md]').forEach(b=>b.onclick=()=>{if(confirm('حذف شود؟')){mfDel('cash',b.dataset.md);render()}})}
+
+/* ---- داشبورد ---- */
+function mfDash(){if(!mfEnsure())return mfWait();const pend=mfLive('chq').filter(x=>x.st==='pending'),pi=pend.filter(x=>x.kind!=='out'),po=pend.filter(x=>x.kind==='out');
+ const soon=pend.filter(x=>{const d=mfDays(x.d);return d!=null&&d<=7}).sort((a,b)=>(mfJk(a.d)||0)-(mfJk(b.d)||0));
+ const tm=todayJ(),mk=tm.y+'/'+pad(tm.m),inM=x=>{const p=parseDate(x.d);return p&&p.y+'/'+pad(p.m)===mk};
+ const cin=mfSum(mfLive('cash').filter(x=>x.kind!=='out'&&inM(x)),'a'),cout=mfSum(mfLive('cash').filter(x=>x.kind==='out'&&inM(x)),'a');
+ const os=mfLive('orders').filter(x=>x.st==='open'),unpaid=os.reduce((s,x)=>s+Math.max(0,(x.a||0)-(x.paid||0)),0);
+ const K=(t,v,c)=>`<div><small>${t}</small><b${c?` style="color:${c}"`:''}>${v}</b></div>`;
+ return `<div class="ord-root" data-v="mfin.dash">${(window.__tkCard&&window.__tkCard())||''}${mfHead('داشبورد مالی محمد')}<div class="card"><div class="mt">${K('چک دریافتی در انتظار',fa(mfSum(pi,'a')))}${K('چک پرداختی در انتظار',fa(mfSum(po,'a')))}${K('نقد دریافتی این ماه',fa(cin))}${K('نقد پرداختی این ماه',fa(cout))}${K('سفارش‌های در جریان',fa(os.length))}${K('مانده بدهی سفارش‌ها',fa(unpaid),unpaid>0?'var(--bad)':'')}</div></div>
+ <div class="card"><h3>چک‌های سررسید نزدیک و عقب‌افتاده</h3>${soon.map(x=>{const d=mfDays(x.d);return `<div class="row" style="border-top:1px solid var(--line);padding:6px 0;justify-content:space-between"><span><b>${x.kind==='out'?'پرداختی':'دریافتی'}</b> · ${esc(x.n||'')} · ${fa(x.a)}</span><span style="color:${d<0?'var(--bad)':'#b45309'};font-weight:700">${d<0?fa(-d)+' روز گذشته':d===0?'امروز':fa(d)+' روز دیگر'}</span></div>`}).join('')||'<div class="muted">چک نزدیکی نداریم ✓</div>'}</div></div>`}
+function mfBindDash(){if(window.__tkBind)window.__tkBind()}
 
 return {role:()=>role,punch:punchDo,punchSet:punchSet,punchView,perms,ownerView,clerkView,clerkLogin,bind,reset,boot,retry,refresh,sec:secGo,sub:subGo,newOrder:()=>openOrder(),afterLogin:async()=>{role=null;S.loaded=false;S.failed=null;await loadMe()}};
 })();
