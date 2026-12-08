@@ -1598,7 +1598,7 @@ function modal(html){const m=document.createElement('div');m.className='omodal o
  m.addEventListener('mousedown',e=>{if(e.target===m)m.remove()});document.body.appendChild(m);m.close=()=>m.remove();return m}
 
 async function loadAll(){loadProductGroups();
- const mg=isMgr(),inf=has('info'),fin=has('finance')||has('dash');
+ const mg=isMgr(),inf=has('info'),fin=has('finance')||has('dash')||has('mfin');
  const [o,c,ch,st,sm,om]=await Promise.all([DB.all('ord_orders'),inf?DB.all('ord_companies').catch(()=>DB.all('ord_company_lookup')):DB.all('ord_company_lookup'),fin?DB.all('ord_cheques'):[],mg?DB.all('ord_staff'):[],inf?DB.all('ord_company_submissions').catch(()=>[]):[],sb('/rest/v1/ord_meta?key=like.oret:*&select=*',{auth:true}).catch(()=>[])]);
  S.oret={};(om||[]).forEach(r=>{if(r&&r.key&&r.value&&Array.isArray(r.value.items))S.oret[r.key.slice(5)]=r.value.items});
  S.orders=o;S.companies=c;S.cheques=ch;S.staff=st;S.subm=sm;decorate();S.loaded=true;S.syncAt=new Date();fireNotify();autoBackup();noteStart();settleLoad();if(catAvail())IDB.get('catalog').then(c=>{if(c&&c.rows&&c.rows.length&&!S.cat.rows.length){S.cat=c;S.catLoaded=true}})}
@@ -1617,12 +1617,14 @@ const SEC={dash:['داشبورد',[['reports','گزارش‌ها'],['liquid','ن
  hr:['حضور و حقوق',[['log','ورود و خروج'],['sheet','کارکرد ماهانه'],['pay','حقوق'],['slip','فیش حقوقی'],['people','نفرات'],['hol','تعطیلات']]],
  info:['اطلاعات',[['companies','شرکت‌ها'],['requests','درخواست‌ها']]],
  settings:['تنظیمات',[['users','کاربران'],['tools','تنظیمات ابزار']]],
+ mfin:['مالی محمد',[['dash','داشبورد'],['orders','سفارشات'],['chq','ثبت چک'],['cash','جدول چک و نقد'],['rem','یادآوری و کارها']]],
  shop:['صفحه مشتری',[['edit','ویرایش صفحه'],['preview','پیش‌نمایش و انتشار'],['messages','پیام‌های مشتریان']]],
  store:['فروشگاه آنلاین',[['admin','مدیریت فروشگاه']]],
  links:['لینک‌ها و دسترسی‌ها',[['all','همه لینک‌ها']]],
  acct:['حساب من',[['main','حساب من']]]};
 const secOk=k=>k==='catalog'?(has('catalog')||has('catalog_edit')):has(k);
-const allowed=()=>isMgr()?['dash','visitor','orders','finance','sales','catalog','hr','info','store','shop','links','settings']:['orders'].concat(['dash','finance','sales','catalog','hr','info','store'].filter(secOk),['acct']);
+const allowed=()=>{const a=allowed0();return (isMgr()||has('mfin'))?a.slice(0,a.indexOf('acct')<0?a.length:a.indexOf('acct')).concat(['mfin'],a.indexOf('acct')<0?[]:['acct']):a};
+const allowed0=()=>isMgr()?['dash','visitor','orders','finance','sales','catalog','hr','info','store','shop','links','settings']:['orders'].concat(['dash','finance','sales','catalog','hr','info','store'].filter(secOk),['acct']);
 function shell(){
  const al=allowed();if(!al.includes(S.sec))S.sec=al.includes('orders')?'orders':al[0];
  const subs0=SEC[S.sec][1].filter(x=>subOk(S.sec,x[0]));const subs=subs0.length?subs0:SEC[S.sec][1];let sub=S.subs[S.sec]||subs[0][0];if(!subs.some(x=>x[0]===sub))sub=subs[0][0];S.subs[S.sec]=sub;
@@ -1642,8 +1644,8 @@ function body(sub){
  if(S.failed)return wrap(`<div class="card"><p>${esc(S.failed)}</p><p class="muted">اگر هنوز اسکریپت پایگاه داده (supabase_schema.sql) را اجرا نکرده‌اید، ابتدا آن را اجرا کنید.</p><button class="btn block" onclick="ORD.retry()">تلاش دوباره</button></div>`,'err');
  if(!S.loaded){ensureData();return '<p class="muted">در حال بارگذاری…</p>'}
  const key=S.sec+'.'+sub;
- const V={'sales.settle':viewSettle,'dash.notes':viewNotes,'dash.reports':viewReports,'dash.liquid':viewLiquid,'dash.daily':viewDaily,'orders.list':viewOrders,'orders.table':viewOrders,'finance.cheques':viewCheques,'finance.growth':viewGrowth,'finance.cash':viewCash,'finance.accounts':viewAccounts,'finance.profit':viewProfit,'sales.entry':viewSalesEntry,'sales.import':viewSalesImport,'sales.table':viewSalesTable,'sales.charts':viewSalesCharts,'sales.methods':viewSalesMethods,'catalog.list':viewCatalog,'catalog.import':viewCatImport,'catalog.returns':viewRetList,'orders.qr':viewQr,'hr.log':viewHrLog,'hr.sheet':viewHrSheet,'hr.pay':viewHrPay,'hr.slip':viewHrSlip,'catalog.groups':viewGroups,'hr.people':viewHrPeople,'hr.hol':viewHrHol,'info.companies':viewCompanies,'info.requests':viewRequests,'settings.users':viewUsers,'acct.main':viewAcct}[key];
- return wrap(V(),key,key.startsWith('orders.')||key==='dash.reports')}
+ const V={'mfin.dash':viewReports,'mfin.orders':viewOrders,'mfin.chq':viewCheques,'mfin.cash':viewCash,'mfin.rem':viewNotes,'sales.settle':viewSettle,'dash.notes':viewNotes,'dash.reports':viewReports,'dash.liquid':viewLiquid,'dash.daily':viewDaily,'orders.list':viewOrders,'orders.table':viewOrders,'finance.cheques':viewCheques,'finance.growth':viewGrowth,'finance.cash':viewCash,'finance.accounts':viewAccounts,'finance.profit':viewProfit,'sales.entry':viewSalesEntry,'sales.import':viewSalesImport,'sales.table':viewSalesTable,'sales.charts':viewSalesCharts,'sales.methods':viewSalesMethods,'catalog.list':viewCatalog,'catalog.import':viewCatImport,'catalog.returns':viewRetList,'orders.qr':viewQr,'hr.log':viewHrLog,'hr.sheet':viewHrSheet,'hr.pay':viewHrPay,'hr.slip':viewHrSlip,'catalog.groups':viewGroups,'hr.people':viewHrPeople,'hr.hol':viewHrHol,'info.companies':viewCompanies,'info.requests':viewRequests,'settings.users':viewUsers,'acct.main':viewAcct}[key];
+ return wrap(V(),key,key.startsWith('orders.')||key==='dash.reports'||key==='mfin.orders'||key==='mfin.dash')}
 const setupBox=()=>`<div class="note"><b>راه‌اندازی لازم است</b><br>حساب شما هنوز در جدول کاربران سفارش‌ها (ord_staff) به‌عنوان مدیر ثبت نشده یا جدول‌ها ساخته نشده‌اند. فایل supabase_schema.sql را در Supabase اجرا و دستور ثبت مدیر انتهای آن را اجرا کنید.</div>`;
 function ownerView(){
  if(role===null){if(!roleLoading)loadMe().then(render);return '<p class="muted">در حال بررسی دسترسی…</p>'}
@@ -1668,7 +1670,7 @@ async function clerkLogin(){
 function bind(){
  const app=document.getElementById('app');const roots=app.querySelectorAll('.ord-root[data-v]');app.classList.toggle('wide',roots.length>0&&![...roots].every(r=>r.dataset.v==='login'));
  const c=[...roots].find(r=>!['nav','login','err'].includes(r.dataset.v));if(!c||!S.loaded)return;
- const f={'sales.settle':bindSettle,'dash.notes':bindNotes,'dash.reports':bindReports,'dash.daily':bindDaily,'dash.liquid':bindLiquid,'orders.list':bindOrders,'orders.table':bindOrders,'finance.cheques':bindChq,'finance.growth':bindGrowth,'finance.cash':bindCash,'finance.accounts':bindAccounts,'finance.profit':bindProfit,'sales.entry':bindSalesEntry,'sales.import':bindSalesImport,'sales.table':bindSalesTable,'sales.charts':bindSalesCharts,'sales.methods':bindSalesMethods,'catalog.list':bindCatalog,'catalog.import':bindCatImport,'catalog.returns':bindRetList,'orders.qr':bindQr,'hr.log':bindHrLog,'hr.sheet':bindHrSheet,'hr.pay':bindHrPay,'hr.slip':bindHrSlip,'catalog.groups':bindGroups,'hr.people':bindHrPeople,'hr.hol':bindHrHol,'info.companies':bindComp,'info.requests':bindReq,'settings.users':bindUsers,'settings.tools':()=>{bindTools();bindBackups();bindExport()},'acct.main':bindAcct}[c.dataset.v];if(f)f()}
+ const f={'mfin.dash':bindReports,'mfin.orders':bindOrders,'mfin.chq':bindChq,'mfin.cash':bindCash,'mfin.rem':bindNotes,'sales.settle':bindSettle,'dash.notes':bindNotes,'dash.reports':bindReports,'dash.daily':bindDaily,'dash.liquid':bindLiquid,'orders.list':bindOrders,'orders.table':bindOrders,'finance.cheques':bindChq,'finance.growth':bindGrowth,'finance.cash':bindCash,'finance.accounts':bindAccounts,'finance.profit':bindProfit,'sales.entry':bindSalesEntry,'sales.import':bindSalesImport,'sales.table':bindSalesTable,'sales.charts':bindSalesCharts,'sales.methods':bindSalesMethods,'catalog.list':bindCatalog,'catalog.import':bindCatImport,'catalog.returns':bindRetList,'orders.qr':bindQr,'hr.log':bindHrLog,'hr.sheet':bindHrSheet,'hr.pay':bindHrPay,'hr.slip':bindHrSlip,'catalog.groups':bindGroups,'hr.people':bindHrPeople,'hr.hol':bindHrHol,'info.companies':bindComp,'info.requests':bindReq,'settings.users':bindUsers,'settings.tools':()=>{bindTools();bindBackups();bindExport()},'acct.main':bindAcct}[c.dataset.v];if(f)f()}
 function reset(){role=null;me=null;roleLoading=false;setupNeeded=false;Object.assign(S,{orders:[],companies:[],cheques:[],staff:[],subm:[],hr:null,hrLoaded:false,hrFailed:null,sales:[],salesLoaded:false,salesFailed:null,cat:{cols:[],rows:[],meta:null},catLoaded:false,catFailed:null,loaded:false,loading:false,failed:null,sec:'dash'})}
 const secGo=k=>{S.sec=k;render();window.scrollTo(0,0)};
 const subGo=k=>{S.subs[S.sec]=k;S.limit=0;render()};
@@ -3026,7 +3028,7 @@ function buildSql(data){
   });
  ['ord_orders','ord_cheques'].forEach(t=>{if(data[t]&&data[t].length)out.push(`select setval(pg_get_serial_sequence('public.${t}','row_no'), (select coalesce(max(row_no),1) from public.${t}));`)});
  out.push('commit;');return out.join('\n')}
-const exportCard=()=>`<div class="card"><h2>خروجی کامل همه داده‌ها (پشتیبان)</h2><p class="muted">همه‌ی جدول‌های پایگاه داده (سفارش‌ها، شرکت‌ها، چک‌ها، فروش، کالا، حضور و حقوق، نوبت‌ها، دعوت‌نامه‌ها و…) را یک‌جا دریافت کنید.</p>
+const exportCard0=()=>`<div class="card"><h2>خروجی کامل همه داده‌ها (پشتیبان)</h2><p class="muted">همه‌ی جدول‌های پایگاه داده (سفارش‌ها، شرکت‌ها، چک‌ها، فروش، کالا، حضور و حقوق، نوبت‌ها، دعوت‌نامه‌ها و…) را یک‌جا دریافت کنید.</p>
  <div class="row"><button class="btn" id="exAll">⬇ اکسل کامل (یک فایل)</button><button class="btn" id="exSql">⬇ اسکریپت SQL</button><button class="btn sec" id="exJson">⬇ JSON کامل</button></div><div id="exInfo" class="hint"></div></div>`;
 async function collectAll(onStep){const data={},skipped=[];
  for(const [t,label] of EXPORT_TABLES){onStep(label);try{data[t]=await fetchAllRaw(t)}catch(e){skipped.push([t,label,String((e&&e.message)||e).slice(0,100)])}}
@@ -3773,6 +3775,92 @@ bindHrPaySys=function(){
  bindHrManual=function(){oB();const s=$('#hmxF');if(!s)return;s.onchange=()=>{S.hmx=s.value;render()};
   $$('[data-hx]').forEach(a=>a.onclick=e=>{e.preventDefault();S.hm={y:hrMonth().y,m:+a.dataset.hx};render();window.scrollTo(0,0)});
   $('#hmxX').onclick=()=>{const d=window._hmx;if(!d)return;const rows=[['نام'].concat(MONTHS,['جمع سال'])].concat(d.ppl.map(p=>{const v=MONTHS.map((_,i)=>d.cell[p.id+'|'+(i+1)]||0);return [p.name].concat(v,[v.reduce((a,b)=>a+b,0)])}));xfDlBlob('حقوق-اشخاص-'+d.y+'.xlsx',buildXlsx([{name:'نفرات در ماه',rows}]))}}})();
+
+if(!PT_SECS.includes("mfin"))PT_SECS.push("mfin");
+/* ================= داشبورد: کارهای امروز من + اعلان ================= */
+(function(){const oV=viewReports,oB=bindReports;
+ const mine=()=>{try{nInit()}catch(e){return null}const tk=fmtD(todayJ()),tk3=fmtD(d2j(j2d(parseDate(tk).y,parseDate(tk).m,parseDate(tk).d)+3));
+  const L=nLive().filter(x=>!x.done&&x.d&&x.d<=tk3).sort((a,b)=>((nDue(a)||9e15)-(nDue(b)||9e15))||((b.p||0)-(a.p||0)));return L};
+ const card=()=>{let L;try{L=mine()}catch(e){return ''}if(!L)return '';
+  try{nSync()}catch(e){}
+  const perm=typeof Notification!=='undefined'?Notification.permission:'denied',late=L.filter(nOverdue).length;
+  return `<div class="card" id="tkCard"><div class="row" style="justify-content:space-between"><h2 style="margin:0">📋 کارهای من ${late?`<span class="tag warn">${fa(late)} عقب‌افتاده</span>`:''}</h2><span class="row">${perm==='default'?'<button class="chip" id="tkPerm">🔔 فعال‌سازی اعلان</button>':perm==='granted'?'<span class="muted">🔔 اعلان فعال</span>':'<span class="muted">اعلان مرورگر مسدود است</span>'}<button class="chip" id="tkAll">همه کارها و یادآوری‌ها</button><button class="chip" id="tkNew">＋ کار جدید</button></span></div>
+  <div class="hint">فقط کارهای خود شما (امروز، عقب‌افتاده و ۳ روز آینده) — هر مسئول لیست مخصوص خودش را می‌بیند و اعلان یادآوری برای خودش می‌آید.</div>
+  ${L.slice(0,8).map(x=>`<div class="row" style="align-items:center;gap:8px;border-top:1px solid var(--line);padding:6px 0;flex-wrap:nowrap"><input type="checkbox" data-tkd="${esc(x.id)}" style="width:20px;height:20px"><a href="#" data-tke="${esc(x.id)}" style="flex:1;${nOverdue(x)?'color:var(--bad);font-weight:700':''}">${esc(x.t||'')}</a><small class="muted">${esc(nWhen(x))}</small></div>`).join('')||'<div class="muted">کاری برای امروز و روزهای نزدیک ندارید ✓</div>'}${L.length>8?`<div class="muted">و ${fa(L.length-8)} مورد دیگر…</div>`:''}</div>`};
+ viewReports=function(){return card()+oV.apply(this,arguments)};
+ bindReports=function(){oB.apply(this,arguments);if(!$('#tkCard'))return;
+  const go=()=>{S.sec=(S.sec==='mfin')?'mfin':'dash';S.subs[S.sec]=S.sec==='mfin'?'rem':'notes';render()};
+  $('#tkAll').onclick=go;$('#tkNew').onclick=()=>{try{nInit();openNote(null)}catch(e){}};
+  const p=$('#tkPerm');if(p)p.onclick=async()=>{try{await Notification.requestPermission()}catch(e){}render()};
+  $$('[data-tke]').forEach(a=>a.onclick=e=>{e.preventDefault();openNote(S.notes.items.find(z=>z.id===a.dataset.tke))});
+  $$('[data-tkd]').forEach(c=>c.onchange=()=>{const it=S.notes.items.find(z=>z.id===c.dataset.tkd);if(!it)return;it.u=Date.now();if(it.rep&&it.rep!=='none'){nShift(it);note('تکرار بعدی: '+nWhen(it))}else it.done=true;nSave();render()})}})();
+
+/* ================= پشتیبان‌گیری کامل و بازیابی ================= */
+['shop_orders','shop_order_items','shop_customers','shop_products'].forEach((t,i)=>{if(!EXPORT_TABLES.some(x=>x[0]===t))EXPORT_TABLES.push([t,['سفارش‌های آنلاین','اقلام سفارش آنلاین','مشتریان فروشگاه','محصولات سایت'][i]])});
+const exportCard=()=>exportCard0()+`<div class="card"><h2>پشتیبان کامل و بازیابی</h2><p class="muted">«پشتیبان کامل» همهٔ جدول‌ها (سفارش‌ها، چک‌ها، فروش، کالا، حقوق، کاربران، تنظیمات و فرمول‌ها، سفارش‌ها و مشتریان فروشگاه آنلاین) و تنظیمات ذخیره‌شدهٔ همین مرورگر را در یک فایل JSON می‌گیرد. «بازیابی» همین فایل را برمی‌گرداند: ردیف‌های موجود به‌روز می‌شوند و ردیف‌های ازبین‌رفته برمی‌گردند؛ چیزی حذف نمی‌شود. قبل از بازیابی، خودکار یک نسخهٔ سرور هم گرفته می‌شود.</p>
+ <div class="row"><button class="btn" id="bkFull">⬇ پشتیبان کامل (JSON)</button><button class="btn sec" id="bkRest">⬆ بازیابی از فایل پشتیبان</button><input type="file" id="bkFile" accept=".json,application/json" style="display:none"></div><div id="bkInfo" class="hint"></div></div>`;
+const LOCAL_SKIP=/sess|token|auth|bk_day|nfired|supabase/i;
+const localPrefs=()=>{const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^ord_/.test(k)&&!LOCAL_SKIP.test(k))o[k]=localStorage.getItem(k)}}catch(e){}return o};
+const RS_ORDER=['settings','ord_meta','ord_companies','ord_staff','ord_orders','ord_cheques','ord_company_submissions','ord_sales','ord_catalog','ord_holidays','hr_people','hr_logs','hr_adjust','hr_monthly_manual','avail','day_codes','bookings','invites','visitors','shop_products','shop_customers','shop_orders','shop_order_items'];
+async function restoreUpsert(t,rows){let done=0,pk=(t==='ord_meta'||t==='settings')?'?on_conflict=key':'';let drop=[];
+ for(let i=0;i<rows.length;i+=100){let chunk=rows.slice(i,i+100);
+  for(let tr=0;tr<4;tr++){const body=drop.length?chunk.map(r=>{const o=Object.assign({},r);drop.forEach(c=>delete o[c]);return o}):chunk;
+   try{await sb('/rest/v1/'+t+pk,{method:'POST',auth:true,body,prefer:'resolution=merge-duplicates,return=minimal'});done+=chunk.length;break}
+   catch(e){const m=String((e&&e.message)||''),c=(m.match(/column "([^"]+)"/)||[])[1];if(c&&/generated|identity|cannot insert|non-DEFAULT/i.test(m)&&!drop.includes(c)){drop.push(c);continue}throw e}}}
+ return done}
+const _bkExp=bindExport;
+bindExport=function(){_bkExp();const full=$('#bkFull');if(!full)return;const info=$('#bkInfo'),file=$('#bkFile');
+ full.onclick=async()=>{full.disabled=true;try{const {data,skipped}=await collectAll(l=>{info.textContent='در حال دریافت: '+l+' …'});
+   const day=fmtD(todayJ()).replace(/\//g,'-');download('full-backup-complete-'+day+'.json',JSON.stringify({app:'ofogh-plus',version:2,exported_at:new Date().toISOString(),unit_note:'ord_orders.amount به تومان (مقدار خام دیتابیس)؛ سایر مبالغ ریال',data,local:localPrefs()}),'application/json');
+   info.textContent='پشتیبان کامل دریافت شد ✓ ('+Object.keys(data).filter(k=>data[k]&&data[k].length).length+' جدول'+(skipped.length?' · '+skipped.length+' جدول در دسترس نبود':'')+')'}catch(e){info.textContent='خطا: '+err(e)}full.disabled=false};
+ $('#bkRest').onclick=()=>file.click();
+ file.onchange=async()=>{const f=file.files[0];file.value='';if(!f)return;let obj;try{obj=JSON.parse(await f.text())}catch(e){info.textContent='فایل JSON معتبر نیست';return}
+  const data=obj.data||obj;const tabs=RS_ORDER.concat(Object.keys(data).filter(k=>!RS_ORDER.includes(k))).filter(t=>Array.isArray(data[t])&&data[t].length);
+  if(!tabs.length){info.textContent='داده‌ای برای بازیابی در فایل پیدا نشد';return}
+  if(!confirm('بازیابی از فایل «'+f.name+'»:\n'+tabs.map(t=>t+': '+data[t].length+' ردیف').join('\n')+'\n\nردیف‌های موجود به‌روز و ردیف‌های ازبین‌رفته برگردانده می‌شوند (چیزی حذف نمی‌شود). ادامه می‌دهید؟'))return;
+  try{await sb('/rest/v1/rpc/ord_snapshot',{method:'POST',auth:true,body:{p_note:'قبل از بازیابی'}})}catch(e){}
+  const rep=[];for(const t of tabs){info.textContent='در حال بازیابی: '+t+' …';try{const n=await restoreUpsert(t,data[t]);rep.push(t+': '+n+' ✓')}catch(e){rep.push(t+': ناموفق — '+String((e&&e.message)||e).slice(0,90))}}
+  if(obj.local&&typeof obj.local==='object'){try{Object.entries(obj.local).forEach(([k,v])=>{if(/^ord_/.test(k)&&!LOCAL_SKIP.test(k))localStorage.setItem(k,v)});rep.push('تنظیمات مرورگر ✓')}catch(e){}}
+  info.innerHTML='<b>نتیجهٔ بازیابی:</b><br>'+rep.map(esc).join('<br>');try{await reload()}catch(e){}}};
+
+/* ================= کار آفلاین: صف ثبت، ذخیرهٔ خواندنی‌ها، همگام‌سازی خودکار ================= */
+(function(){const raw=sb,TO_R=25000,TO_W=15000;
+ const OF={q:[],failed:[],busy:false,loaded:false,cached:false};
+ const save=()=>IDB.set('offq',{q:OF.q,failed:OF.failed});
+ const ld=async()=>{if(OF.loaded)return;OF.loaded=true;const v=await IDB.get('offq');if(v){OF.q=v.q||[];OF.failed=v.failed||[]}ui_()};
+ const rawT=(path,opt,ms)=>{const ctl=typeof AbortController!=='undefined'?new AbortController():null;let t;
+  const headers={apikey:SB_KEY,'Content-Type':'application/json'};if(opt.auth&&session)headers.Authorization='Bearer '+session.access_token;if(opt.prefer)headers.Prefer=opt.prefer;
+  return (async()=>{let res;try{t=setTimeout(()=>ctl&&ctl.abort(),ms);res=await fetch(SB_URL+path,{method:opt.method||'GET',headers,body:opt.body===undefined?undefined:JSON.stringify(opt.body),signal:ctl&&ctl.signal})}catch(e){throw {net:true,message:'net'}}finally{clearTimeout(t)}
+   if(res.status===401&&opt.auth&&!opt.retried&&await refreshSession())return rawT(path,Object.assign({},opt,{retried:true}),ms);
+   const text=await res.text();let d=null;try{d=text?JSON.parse(text):null}catch(e){d=text}
+   if(!res.ok)throw {status:res.status,message:(d&&(d.message||d.msg||d.error_description))||String(text||res.status),code:d&&d.code};return d})()};
+ const isData=p=>/^\/rest\/v1\/(ord_|hr_|shop_|settings)/.test(p)&&!/\/rpc\//.test(p);
+ function ui_(){let b=document.getElementById('ofBar');const n=OF.q.length,f=OF.failed.length,off=typeof navigator!=='undefined'&&navigator.onLine===false;
+  if(!n&&!f&&!off&&!OF.cached){if(b)b.remove();return}
+  if(!b){b=document.createElement('div');b.id='ofBar';b.style.cssText='position:fixed;bottom:0;left:0;right:0;z-index:99999;background:#1f2937;color:#fff;padding:8px 12px;font-size:13px;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap';document.body.appendChild(b)}
+  b.innerHTML=`<span>${off?'📴 آفلاین':OF.cached&&!n?'⚠️ اینترنت ضعیف — اطلاعات ذخیره‌شده نمایش داده می‌شود':'🔄 اتصال'}${n?' — '+fa(n)+' تغییر در صف ارسال (پس از وصل شدن اینترنت خودکار ارسال می‌شود)':''}${f?' — '+fa(f)+' مورد ناموفق':''}</span>${n?'<button id="ofGo" style="background:#0f9d7a;color:#fff;border-radius:8px;padding:3px 10px">ارسال اکنون</button>':''}${f?'<button id="ofFail" style="background:#b45309;color:#fff;border-radius:8px;padding:3px 10px">مشاهده ناموفق‌ها</button>':''}`;
+  const g=b.querySelector('#ofGo');if(g)g.onclick=()=>drain(true);const x=b.querySelector('#ofFail');if(x)x.onclick=()=>{const m=modal(`<h2>تغییرات ناموفق</h2><p class="muted">این موارد هنگام ارسال از سرور خطا گرفتند (مثلاً ردیف تکراری یا دسترسی). می‌توانید فایلشان را بگیرید یا حذفشان کنید.</p>${OF.failed.map(i=>`<div class="hint" style="border-bottom:1px solid var(--line);padding:4px 0"><b>${esc(i.method)} ${esc(i.path.split('?')[0])}</b><br>${esc(i.err||'')}</div>`).join('')}<div class="row" style="margin-top:8px"><button class="btn sec" id="ofDl">دریافت فایل</button><button class="btn red" id="ofClr">پاک کردن لیست</button><button class="btn sec" id="ofX">بستن</button></div>`);
+   $('#ofX',m).onclick=()=>m.close();$('#ofDl',m).onclick=()=>download('failed-offline.json',JSON.stringify(OF.failed),'application/json');$('#ofClr',m).onclick=()=>{OF.failed=[];save();ui_();m.close()}}}
+ async function drain(manual){await ld();if(OF.busy||!OF.q.length||!session)return;OF.busy=true;let okN=0;
+  try{while(OF.q.length){const it=OF.q[0];
+    try{await rawT(it.path,{method:it.method,auth:true,body:it.body,prefer:it.prefer},TO_W);OF.q.shift();okN++}
+    catch(e){if(e&&e.net)break;
+     if(it.tmp&&it.body&&!it.retriedNoId&&(e.status===400||/uuid|integer|invalid input/i.test(e.message||''))){const strip=b=>Array.isArray(b)?b.map(strip):(b&&typeof b==='object'?(delete b.id,b):b);strip(it.body);it.retriedNoId=true;continue}
+     OF.q.shift();if(e&&(e.status===409||e.code==='23505')){okN++}else OF.failed.push(Object.assign({},it,{err:(e&&e.message)||String(e)}))}
+    await save()}
+  }finally{OF.busy=false;await save();ui_()}
+  if(okN){try{note('✓ '+fa(okN)+' تغییر آفلاین ارسال شد');await reload()}catch(e){}}else if(manual&&OF.q.length)note('هنوز اتصال برقرار نیست')}
+ function enqueue(path,opt){const method=opt.method||'POST';let body=opt.body,tmp=false;
+  if(method==='POST'&&body&&!/on_conflict/.test(path)&&/\/rest\/v1\/ord_(orders|cheques|companies|sales)\b/.test(path)){const add=o=>{if(o&&typeof o==='object'&&o.id==null){o.id=(crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==='x'?r:(r&3|8)).toString(16)}));tmp=true}};Array.isArray(body)?body.forEach(add):add(body)}
+  OF.q.push({path,method,body,prefer:opt.prefer,tmp,at:Date.now()});save();ui_();
+  const echo=Array.isArray(body)?body:[body];return method==='DELETE'?null:(/return=representation/.test(opt.prefer||'')||method==='PATCH'?echo:null)}
+ sb=async function(path,opt){opt=opt||{};if(!opt.auth||!isData(path))return raw(path,opt);await ld();const method=opt.method||'GET';
+  if(method==='GET'){try{const r=await rawT(path,opt,TO_R);if(OF.cached){OF.cached=false;ui_()}try{IDB.set('gc:'+path,{v:r,t:Date.now()})}catch(e){}if(OF.q.length)drain();return r}
+   catch(e){if(e&&e.net){const c=await IDB.get('gc:'+path);if(c!==undefined){OF.cached=true;ui_();return c.v}}throw e}}
+  try{const r=await rawT(path,opt,TO_W);if(OF.q.length)drain();return r}
+  catch(e){if(e&&e.net){return enqueue(path,opt)}throw e}};
+ window.addEventListener('online',()=>{ui_();drain(false)});window.addEventListener('offline',ui_);
+ setInterval(()=>{if(OF.q.length)drain(false);else ui_()},20000);setTimeout(()=>{ld().then(()=>drain(false))},3000)})();
 
 return {role:()=>role,punch:punchDo,punchSet:punchSet,punchView,perms,ownerView,clerkView,clerkLogin,bind,reset,boot,retry,refresh,sec:secGo,sub:subGo,newOrder:()=>openOrder(),afterLogin:async()=>{role=null;S.loaded=false;S.failed=null;await loadMe()}};
 })();
