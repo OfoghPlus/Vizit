@@ -46,6 +46,9 @@ input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--accent);
 .btn.ghost{background:transparent;color:var(--primary);border:1.5px solid var(--line)}
 .btn.danger{color:var(--bad)}
 .btn.small{padding:5px 12px;font-size:14px;border-radius:8px}
+.phs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.phs button{font:inherit;font-size:12.5px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.pvmsg{white-space:pre-wrap;background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:10px 12px;font-size:14px}
 .row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin:14px 0}
 .slot{font:inherit;font-weight:600;padding:11px 0;border-radius:10px;border:1.5px solid var(--primary);background:transparent;color:var(--primary);cursor:pointer}
@@ -410,6 +413,8 @@ function applySettings(rows){
   (rows || []).forEach(r => {
     if(r.key === 'cycle_note') CYCLE = r.value;
     if(r.key === 'product_groups') GROUPS = parseGroups(r.value);
+    if(r.key === 'msg_templates') TPL = parseJ(r.value, {});
+    if(r.key === 'visit_plan'){ const a = parseJ(r.value, []); PLAN = Array.isArray(a) ? a : []; }
   });
   document.querySelectorAll('.cyc').forEach(e => e.innerHTML = cycleInner());
   document.querySelectorAll('.grp').forEach(e => e.innerHTML = groupOpts());
@@ -786,7 +791,7 @@ async function loadOwner(){
       sb('/rest/v1/visitors?select=*&order=company.asc', {auth:true}),
       sb('/rest/v1/invites?select=*&order=date.asc,time.asc', {auth:true})]);
     O.avail = r[0]; O.codes = {}; r[1].forEach(x => O.codes[x.date] = x.code); O.bookings = r[2]; O.visitors = r[4]; O.invites = r[5]; O.loaded = true; ui.err = '';
-    applySettings(r[3]);
+    applySettings(r[3]); if(!ui.tplDirty) ui.tpl = null;
   }catch(e){ ownerErr(e); }
   ui.loading = false; render();
 }
@@ -796,7 +801,7 @@ function daysTab(){
   const t = todayStr(), af = ui.af;
   if(!JC._req){ JC._req = 1; JC.loadCustom().then(render); }
   const dates = [...new Set(O.avail.map(a => a.date))].sort();
-  let h = (ui.editR ? rangeEditForm() : '') + `<section class="card"><h3>افزودن روز و بازه زمانی</h3>
+  let h = messagesCard(true) + (ui.editR ? rangeEditForm() : '') + `<section class="card"><h3>افزودن روز و بازه زمانی</h3>
     <label>تاریخ (تقویم شمسی با تعطیلات)</label><input id="a-date" type="hidden" value="${af.date}"><button type="button" class="datebtn" onclick="pickAvailDate()"><span>📅 ${af.date ? esc(fmtDate(af.date)) + JC.badgeIso(af.date) : 'انتخاب تاریخ از تقویم'}</span><span class="muted">تقویم ▾</span></button>
     <div class="row"><div><label for="a-from">از ساعت</label><input id="a-from" type="time" value="${af.from}"></div>
     <div><label for="a-to">تا ساعت</label><input id="a-to" type="time" value="${af.to}"></div><div></div></div>
@@ -820,9 +825,7 @@ function daysTab(){
   }).join('');
 }
 const siteUrl = () => (location.protocol.indexOf('http') === 0 ? location.href.split('#')[0].split('?')[0] : SITE_URL) + '?visit';
-function dayMsg(d){
-  return `کد نوبت‌گیری برای ${fmtDate(d)}: ${faD(O.codes[d] || '')}\nلطفاً کد را در صفحه نوبت‌دهی وارد کنید و زمان ویزیت را انتخاب کنید.\n${siteUrl()}`;
-}
+function dayMsg(d){ return fillTpl(tplOf('day'), {date:d}); }
 function smsDay(d){ location.href = 'sms:?&body=' + encodeURIComponent(dayMsg(d)); }
 function copyDay(d){ copyText(dayMsg(d)); }
 
@@ -1055,9 +1058,7 @@ function freeSlots(date){
   const isToday = date === todayStr(), now = nowMin();
   return slotsFrom(ownerRanges(date)).filter(x => !taken.has(x) && !(isToday && toMin(x) <= now));
 }
-function invMsg(i){
-  return `سلام${i.name ? ' ' + i.name : ''}. نوبت ویزیت شما ${fmtDate(i.date)} ساعت ${faD(i.time)} نگه داشته شده است.\nکد شما: ${faD(i.code)}\nبرای تأیید، از لینک زیر با کد و شماره موبایل خود وارد شوید:\n${siteUrl()}`;
-}
+function invMsg(i){ return fillTpl(tplOf('invite'), {date:i.date, time:i.time, name:i.name, code:i.code}); }
 /* ===== ساخت دسته‌ای دعوت‌نامه شخصی (بدون محدودیت تعداد؛ روزها و ساعت‌های آزاد به ترتیب پر می‌شوند) ===== */
 function batchInvCard(dates){
   const t = todayStr();
@@ -1104,7 +1105,7 @@ async function batchInvites(){
   ui.busy = false; ui.batchRes = results; render();
 }
 
-function invitesTab(){ const t = todayStr(), dates = [...new Set(O.avail.map(a => a.date))].filter(d => d >= t).sort(); return invitesTabBase() + (dates.length ? batchInvCard(dates) : ''); }
+function invitesTab(){ const t = todayStr(), dates = [...new Set(O.avail.map(a => a.date))].filter(d => d >= t).sort(); return messagesCard(false) + invitesTabBase() + (dates.length ? batchInvCard(dates) : ''); }
 function invitesTabBase(){
   const t = todayStr(), I = ui.inv;
   const dates = [...new Set(O.avail.map(a => a.date))].filter(d => d >= t).sort();
@@ -1187,6 +1188,198 @@ async function cancelInv(id){
   if(!confirm('این دعوت‌نامه لغو شود و زمان آزاد شود؟')) return;
   try{ await sb('/rest/v1/invites?id=eq.' + id, {method:'PATCH', auth:true, body:{status:'cancelled'}, prefer:'return=minimal'}); await loadOwner(); }
   catch(e){ ownerErr(e); render(); }
+}
+
+/* ===================================================================
+   پیام‌ها (قالب‌ها)، توضیحات ویزیت و «برنامه ویزیت» (جدول نوبت‌دهی پیامی)
+   - قالب‌ها و برنامه در جدول settings ذخیره می‌شوند (کلیدهای msg_templates و visit_plan)
+   =================================================================== */
+const TPL_DEFAULT = {
+  day: 'کد نوبت‌گیری برای {تاریخ}: {کد}\nلطفاً کد را در صفحه نوبت‌دهی وارد کنید و زمان ویزیت را انتخاب کنید.\n{لینک}',
+  invite: 'سلام{نام}. نوبت ویزیت شما {تاریخ} ساعت {ساعت} نگه داشته شده است.\nکد شما: {کد}\nبرای تأیید، از لینک زیر با کد و شماره موبایل خود وارد شوید:\n{لینک}',
+  plan: 'سلام{نام}. ویزیت شما برای {تاریخ} برنامه‌ریزی شده است.\n{توضیحات}\nکد نوبت‌گیری: {کد}\nبرای ثبت ساعت ویزیت، از لینک زیر وارد شوید:\n{لینک}'
+};
+const TPL_PH = ['تاریخ', 'تاریخ_عددی', 'روز_هفته', 'روز', 'ماه', 'سال', 'ساعت', 'کد', 'نام', 'لینک', 'توضیحات'];
+let TPL = {}, PLAN = [];
+const parseJ = (v, d) => { try{ if(v == null || v === '') return d; const x = typeof v === 'string' ? JSON.parse(v) : v; return x == null ? d : x; }catch(e){ return d; } };
+const tplOf = k => (TPL && TPL[k] != null && String(TPL[k]).trim() !== '') ? TPL[k] : TPL_DEFAULT[k];
+function tplVars(o){
+  const v = {}, p2 = n => String(n).padStart(2, '0');
+  if(o.date){
+    const j = JC.isoToJ(o.date);
+    v['تاریخ'] = JC.WD[JC.wdJs(j.y, j.m, j.d)] + ' ' + faD(j.d) + ' ' + JC.MN[j.m - 1] + ' ' + faD(j.y);
+    v['تاریخ_عددی'] = faD(j.y + '/' + p2(j.m) + '/' + p2(j.d));
+    v['روز_هفته'] = JC.WD[JC.wdJs(j.y, j.m, j.d)];
+    v['روز'] = faD(j.d); v['ماه'] = JC.MN[j.m - 1]; v['سال'] = faD(j.y);
+    v['کد'] = o.code != null ? faD(o.code) : faD(O.codes[o.date] || '');
+  }
+  v['ساعت'] = o.time ? faD(o.time) : '';
+  v['نام'] = o.name ? ' ' + o.name : '';
+  v['لینک'] = siteUrl();
+  v['توضیحات'] = cycleNote().trim();
+  return v;
+}
+function fillTpl(tpl, o){
+  const v = tplVars(o), opt = ['کد', 'ساعت', 'توضیحات'];
+  return String(tpl).split('\n').map(line => {
+    let drop = false;
+    const out = line.replace(/\{([^}\n]+)\}/g, (m, k) => { if(!(k in v)) return m; if(v[k] === '' && opt.includes(k)) drop = true; return v[k]; });
+    return drop ? null : out;
+  }).filter(l => l !== null).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+/* ---- انتخاب تاریخ: هم از تقویم، هم با انتخاب متنی روز/ماه/سال ---- */
+const DF = {cb:{}, val:{}, part:{}, min:{}};
+function dateField(id, iso, cb, minIso){
+  DF.cb[id] = cb; DF.val[id] = iso || ''; DF.min[id] = minIso || '';
+  const j = iso ? JC.isoToJ(iso) : (DF.part[id] || {}), ty = JC.today().y, years = [];
+  for(let y = ty - 1; y <= ty + 3; y++) years.push(y);
+  const sel = (k, ph, opts) => `<div><select id="${id}-${k}" onchange="dfSel('${id}')" aria-label="${ph}"><option value="">${ph}</option>${opts}</select></div>`;
+  return `<button type="button" class="datebtn" onclick="dfPick('${id}')"><span>📅 ${iso ? esc(fmtDate(iso)) + JC.badgeIso(iso) : 'انتخاب تاریخ از تقویم'}</span><span class="muted">تقویم ▾</span></button>
+    <div class="row" style="margin-top:8px">
+      ${sel('d', 'روز', Array.from({length:31}, (_, i) => i + 1).map(d => `<option value="${d}" ${j.d === d ? 'selected' : ''}>${faD(d)}</option>`).join(''))}
+      ${sel('m', 'ماه', JC.MN.map((n, i) => `<option value="${i + 1}" ${j.m === i + 1 ? 'selected' : ''}>${n}</option>`).join(''))}
+      ${sel('y', 'سال', years.map(y => `<option value="${y}" ${j.y === y ? 'selected' : ''}>${faD(y)}</option>`).join(''))}
+    </div>`;
+}
+function dfPick(id){ JC.openPicker(DF.val[id], iso => { delete DF.part[id]; DF.cb[id](iso); }, DF.min[id] ? {minIso:DF.min[id]} : undefined); }
+function dfSel(id){
+  const g = k => +($('#' + id + '-' + k) || {}).value || 0, d = g('d'), m = g('m'), y = g('y');
+  DF.part[id] = {d:d || undefined, m:m || undefined, y:y || undefined};
+  if(d && m && y){ const iso = JC.jToIso(y, m, Math.min(d, JC.dim(y, m))); delete DF.part[id]; DF.cb[id](iso); }
+  else render();
+}
+
+/* ---- ویرایش پیام‌ها و توضیحات ویزیت (بالای بخش ویزیتور) ---- */
+function tplState(){
+  if(!ui.tpl) ui.tpl = {day:tplOf('day'), invite:tplOf('invite'), plan:tplOf('plan'), note:cycleNote()};
+  return ui.tpl;
+}
+function tplInput(k, v){ tplState()[k] = v; ui.tplDirty = true; }
+function tplIns(text){
+  const k = ui.tplFocus || 'day', el = $('#tpl-' + k); if(!el) return;
+  const a = el.selectionStart == null ? el.value.length : el.selectionStart, b = el.selectionEnd == null ? a : el.selectionEnd;
+  const pre = a > 0 && !/\s/.test(el.value[a - 1]) ? ' ' : '', post = b < el.value.length && !/\s/.test(el.value[b]) ? ' ' : '';
+  text = pre + text + post;
+  el.value = el.value.slice(0, a) + text + el.value.slice(b);
+  tplInput(k, el.value); el.focus(); try{ el.setSelectionRange(a + text.length, a + text.length); }catch(e){}
+}
+function tplDate(kind){
+  const iso = (ui.df && ui.df.tp) || todayStr(), j = JC.isoToJ(iso), p2 = n => String(n).padStart(2, '0');
+  tplIns(kind === 'num' ? faD(j.y + '/' + p2(j.m) + '/' + p2(j.d)) : faD(j.d) + ' ' + JC.MN[j.m - 1] + ' ' + faD(j.y));
+}
+function tplReset(k){ tplState()[k] = k === 'note' ? DEFAULT_CYCLE : TPL_DEFAULT[k]; ui.tplDirty = true; render(); }
+function toggleMsgs(){ ui.msgOpen = !ui.msgOpen; render(); }
+function messagesCard(forceOpen){
+  const open = forceOpen || ui.msgOpen;
+  if(!open) return `<section class="card"><div class="actions" style="margin:0"><b style="flex:1">پیام‌ها و توضیحات ویزیت</b><button class="btn small ghost" onclick="toggleMsgs()">ویرایش پیام‌ها ▾</button></div></section>`;
+  const T = tplState(); ui.df = ui.df || {};
+  const box = (k, label, hint) => `<label for="tpl-${k}">${label}</label>${hint ? `<div class="muted">${hint}</div>` : ''}
+    <textarea id="tpl-${k}" rows="${k === 'note' ? 5 : 4}" onfocus="ui.tplFocus='${k}'" oninput="tplInput('${k}',this.value)">${esc(T[k])}</textarea>
+    <div class="actions" style="margin:4px 0 0"><button class="btn small ghost" onclick="tplReset('${k}')">بازگشت به متن پیش‌فرض</button></div>`;
+  return `<section class="card"><h3>پیام‌ها و توضیحات ویزیت</h3>
+    <p class="muted">هر پیام را اینجا بنویسید و ویرایش کنید. موقع ارسال، برچسب‌های داخل { } پر می‌شوند. لینک را خود سیستم می‌سازد.</p>
+    <div class="phs">${TPL_PH.map(k => `<button type="button" onclick="tplIns('{${k}}')">{${k}}</button>`).join('')}</div>
+    <label>درج یک تاریخ ثابت داخل پیام (از تقویم یا با انتخاب روز، ماه و سال)</label>
+    ${dateField('tp', ui.df.tp || todayStr(), iso => { ui.df.tp = iso; render(); })}
+    <div class="actions"><button class="btn small ghost" onclick="tplDate('num')">درج تاریخ عددی</button><button class="btn small ghost" onclick="tplDate('txt')">درج تاریخ متنی</button></div>
+    ${box('day', 'پیام نوبت‌گیری روزها')}
+    ${box('invite', 'پیام دعوت‌نامه شخصی')}
+    ${box('plan', 'پیام برنامه ویزیت (جدول نوبت‌دهی)')}
+    ${box('note', 'توضیحات ویزیت (دوره ویزیت ماهانه)', 'به ویزیتورها نشان داده می‌شود و با برچسب {توضیحات} داخل پیام‌ها هم می‌آید. خالی بگذارید تا نمایش داده نشود.')}
+    ${errHtml()}${btn('ذخیره پیام‌ها و توضیحات', 'saveMsgs()')}
+    ${forceOpen ? '' : `<div class="actions"><button class="btn small ghost" onclick="toggleMsgs()">بستن</button></div>`}</section>`;
+}
+async function saveMsgs(){
+  const T = tplState(), up = (key, value) => sb('/rest/v1/settings?on_conflict=key', {method:'POST', auth:true, body:{key, value}, prefer:'resolution=merge-duplicates,return=minimal'});
+  const val = {day:T.day.trim(), invite:T.invite.trim(), plan:T.plan.trim()}, note = T.note.trim();
+  ui.busy = true; ui.err = ''; render();
+  try{
+    await up('msg_templates', JSON.stringify(val));
+    await up('cycle_note', note);
+    TPL = val; CYCLE = note; ui.tpl = null; ui.tplDirty = false; ui.busy = false; render(); toast('ذخیره شد');
+  }catch(e){ ui.busy = false; ownerErr(e); render(); }
+}
+
+/* ---- برنامه ویزیت: شماره + روز ویزیت + پیام؛ اول زمان‌بندی، بعد ارسال ---- */
+function pfState(){ if(!ui.pf) ui.pf = {id:'', phone:'', name:'', date:'', msg:null}; return ui.pf; }
+const planRow = id => PLAN.find(r => r.id === id);
+const planText = r => fillTpl(r.msg || tplOf('plan'), {date:r.date, name:r.name});
+function pfInput(k, v){ pfState()[k] = v; pfPrev(); }
+function pfPrev(){
+  const f = pfState(), el = $('#pf-prev'); if(!el) return;
+  el.textContent = f.date ? fillTpl(f.msg == null ? tplOf('plan') : f.msg, {date:f.date, name:f.name || ((O.visitors.find(v => v.phone === normPhone(f.phone)) || {}).name || '')}) : 'بعد از انتخاب روز، پیش‌نمایش پیام اینجا دیده می‌شود.';
+}
+function pfPhone(v){ const f = pfState(); f.phone = v; const k = O.visitors.find(x => x.phone === normPhone(v)); if(k && !f.name){ f.name = k.name; const el = $('#pf-name'); if(el) el.value = k.name; } pfPrev(); }
+async function persistPlan(){
+  await sb('/rest/v1/settings?on_conflict=key', {method:'POST', auth:true, body:{key:'visit_plan', value:JSON.stringify(PLAN)}, prefer:'resolution=merge-duplicates,return=minimal'});
+}
+async function planMutate(fn, okMsg){
+  const old = JSON.stringify(PLAN);
+  try{ fn(); await persistPlan(); if(okMsg) toast(okMsg); }
+  catch(e){ PLAN = JSON.parse(old); ownerErr(e); }
+  render();
+}
+async function savePlan(){
+  const f = pfState(), ph = normPhone(f.phone);
+  if(ph.length < 10){ ui.err = 'شماره موبایل معتبر نیست.'; render(); return; }
+  if(!f.date){ ui.err = 'روز ویزیت را انتخاب کنید.'; render(); return; }
+  if(f.date < todayStr()){ ui.err = 'روز گذشته قابل انتخاب نیست.'; render(); return; }
+  const known = O.visitors.find(v => v.phone === ph), name = (f.name || '').trim() || (known ? known.name : '');
+  const msg = (f.msg == null || f.msg.trim() === tplOf('plan').trim()) ? null : f.msg.trim();
+  ui.busy = true; ui.err = ''; render();
+  await planMutate(() => {
+    if(f.id){ const r = planRow(f.id); if(r){ Object.assign(r, {phone:ph, name, date:f.date, msg}); } }
+    else PLAN.push({id:'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), phone:ph, name, date:f.date, msg, status:'pending', at:Date.now()});
+  }, f.id ? 'ذخیره شد' : 'در جدول ثبت شد');
+  ui.busy = false; if(!ui.err) ui.pf = {id:'', phone:'', name:'', date:f.date, msg:null}; render();
+}
+function planEdit(id){ const r = planRow(id); if(!r) return; ui.pf = {id, phone:r.phone, name:r.name || '', date:r.date, msg:r.msg || null}; ui.err = ''; render(); window.scrollTo({top:0, behavior:'smooth'}); }
+function planCancelEdit(){ ui.pf = null; ui.err = ''; render(); }
+function planDel(id){ if(!confirm('این ردیف از جدول حذف شود؟')) return; planMutate(() => { PLAN = PLAN.filter(r => r.id !== id); }, 'حذف شد'); }
+function planToggle(id){ planMutate(() => { const r = planRow(id); if(r){ r.status = r.status === 'sent' ? 'pending' : 'sent'; r.sentAt = r.status === 'sent' ? Date.now() : null; } }); }
+function planCopy(id){ const r = planRow(id); if(r) copyText(planText(r)); }
+function planSms(id){ const r = planRow(id); if(r) location.href = 'sms:' + r.phone + '?&body=' + encodeURIComponent(planText(r)); }
+function planFilter(k){ ui.pfil = k; render(); }
+function planTab(){
+  const f = pfState(), t = todayStr(), fil = ui.pfil || 'pending';
+  const known = O.visitors.find(v => v.phone === normPhone(f.phone));
+  const noCode = f.date && !O.codes[f.date];
+  const form = `<section class="card"><h3>${f.id ? 'ویرایش ردیف برنامه' : 'زمان‌بندی ویزیت'}</h3>
+    <p class="muted">اول شماره و روز ویزیت را در جدول ثبت کنید؛ بعد از جدول، پیام هر نفر را با یک لمس کپی و برایش بفرستید.</p>
+    <label for="pf-phone">شماره موبایل</label>
+    <input id="pf-phone" list="pflist" inputmode="tel" autocomplete="off" dir="ltr" value="${esc(f.phone)}" oninput="pfPhone(this.value)">
+    <datalist id="pflist">${O.visitors.map(v => `<option value="${esc(v.phone)}">${esc(v.company)} — ${esc(v.name)}</option>`).join('')}</datalist>
+    <label for="pf-name">نام (اختیاری)</label><input id="pf-name" value="${esc(f.name)}" oninput="pfInput('name',this.value)">
+    <label>روز ویزیت</label>
+    ${dateField('pf', f.date, iso => { pfState().date = iso; render(); }, t)}
+    ${noCode ? `<div class="muted" style="color:var(--bad);margin-top:6px">برای این روز هنوز بازه ویزیت تعریف نشده؛ پیام بدون کد نوبت‌گیری ساخته می‌شود. از تب «روزها» بازه را اضافه کنید.</div>` : ''}
+    <label for="pf-msg">پیام این نفر (برچسب‌ها خودکار پر می‌شوند)</label>
+    <textarea id="pf-msg" rows="5" oninput="pfInput('msg',this.value)">${esc(f.msg == null ? tplOf('plan') : f.msg)}</textarea>
+    <div class="actions" style="margin:4px 0 0"><button class="btn small ghost" onclick="pfState().msg=null;render()">پیام پیش‌فرض</button></div>
+    <label>پیش‌نمایش پیام نهایی</label><div class="pvmsg" id="pf-prev"></div>
+    ${errHtml()}${btn(f.id ? 'ذخیره تغییرات' : 'ثبت در جدول', 'savePlan()')}
+    ${f.id ? `<div class="actions"><button class="btn small ghost" onclick="planCancelEdit()">انصراف</button></div>` : ''}</section>`;
+  const all = PLAN.slice().sort((a, b) => (a.date + (a.at || 0)).localeCompare(b.date + (b.at || 0)));
+  const nP = all.filter(r => r.status !== 'sent').length, nS = all.length - nP;
+  const list = all.filter(r => fil === 'all' || (fil === 'sent' ? r.status === 'sent' : r.status !== 'sent'));
+  const chips = [['pending', 'در انتظار ارسال (' + faD(nP) + ')'], ['sent', 'ارسال شده (' + faD(nS) + ')'], ['all', 'همه (' + faD(all.length) + ')']]
+    .map(c => `<button class="btn small ${fil === c[0] ? '' : 'ghost'}" onclick="planFilter('${c[0]}')">${c[1]}</button>`).join(' ');
+  const rows = list.map(r => {
+    const sent = r.status === 'sent', past = r.date < t;
+    return `<div class="bk ${sent ? 'dim' : ''}"><div style="flex:1">
+      <b>${esc(fmtDate(r.date))}</b>${JC.badgeIso(r.date)}${past && !sent ? ' <span class="chip st-expired">گذشته</span>' : ''}
+      <div class="muted">${esc(r.name || '—')} · <a href="tel:${esc(r.phone)}">${esc(faD(r.phone))}</a></div>
+      <div><span class="chip st-${sent ? 'confirmed' : 'active'}">${sent ? 'ارسال شد' : 'در انتظار ارسال'}</span>${O.codes[r.date] ? ' کد روز: ' + faD(O.codes[r.date]) : ''}</div>
+      <div class="actions"><button class="btn small" onclick="planCopy('${r.id}')">کپی پیام</button>
+        <button class="btn small ghost" onclick="planSms('${r.id}')">پیامک</button>
+        <button class="btn small ghost" onclick="planToggle('${r.id}')">${sent ? 'برگرداندن به انتظار' : 'ارسال شد ✓'}</button>
+        <button class="btn small ghost" onclick="planEdit('${r.id}')">ویرایش</button>
+        <button class="btn small ghost danger" onclick="planDel('${r.id}')">حذف</button></div></div></div>`;
+  }).join('');
+  setTimeout(pfPrev, 0);
+  return messagesCard(false) + form + `<h3 style="margin:16px 0 8px">جدول نوبت‌دهی</h3><div class="actions" style="margin:0 0 8px">${chips}</div>` +
+    (list.length ? `<section class="card">${rows}</section>` : `<p class="muted">${all.length ? 'موردی در این فیلتر نیست.' : 'هنوز ردیفی ثبت نشده.'}</p>`);
 }
 
 /* ---------- ویرایش نوبت، بازه و کد روز ---------- */
@@ -1335,22 +1528,10 @@ function copyVisitors(){
 }
 
 function settingsTab(){
-  return `<section class="card"><h3>توضیح دوره ویزیت ماهانه</h3>
-      <p class="muted">این متن به ویزیتورها نشان داده می‌شود. اگر خالی بگذارید نمایش داده نمی‌شود.</p>
-      <textarea id="cn" rows="5">${esc(cycleNote())}</textarea>
-      ${errHtml()}${btn('ذخیره توضیح', 'saveCycle()')}</section>
-    <section class="card"><h3>تغییر رمز</h3>
+  return `<section class="card"><h3>تغییر رمز</h3>
       <label for="np">رمز جدید (حداقل ۶ حرف)</label><input id="np" type="password" dir="ltr" autocomplete="new-password">
       ${btn('ذخیره رمز', 'changePw()')}</section>
     <button class="btn ghost block" onclick="logout()">خروج از بخش مدیر</button>`;
-}
-async function saveCycle(){
-  const value = $('#cn').value.trim();
-  ui.busy = true; ui.err = ''; render();
-  try{
-    await sb('/rest/v1/settings?on_conflict=key', {method:'POST', auth:true, body:{key:'cycle_note', value}, prefer:'resolution=merge-duplicates,return=minimal'});
-    CYCLE = value; ui.busy = false; render(); toast('ذخیره شد');
-  }catch(e){ ui.busy = false; ownerErr(e); render(); }
 }
 async function saveGroups(){
   const value = parseGroups($('#gl').value).join('\n');
@@ -1609,7 +1790,7 @@ const wrap=(inner,key,fab)=>`<div class="ord-root" data-v="${key}">${inner}${fab
 const pendingN=()=>(S.subm||[]).filter(x=>x.status==='pending').length;
 
 const SEC={dash:['داشبورد',[['reports','گزارش‌ها'],['liquid','نقدینگی و چک'],['daily','جدول روز به روز'],['notes','یادداشت و برنامه']]],
- visitor:['ویزیتور',[['days','روزها (بازه زمانی)'],['invites','دعوت‌ها'],['bookings','نوبت‌ها']]],
+ visitor:['ویزیتور',[['days','روزها (بازه زمانی)'],['plan','برنامه ویزیت'],['invites','دعوت‌ها'],['bookings','نوبت‌ها']]],
  orders:['سفارشات',[['list','سفارش‌ها'],['table','جدول سفارش'],['qr','QR ثبت شرکت']]],
  finance:['مالی',[['cheques','چک‌ها'],['growth','نمودار رشد'],['cash','جدول نقد و چک'],['accounts','حساب شرکت‌ها'],['profit','سود و مارژین']]],
  sales:['فروش',[['entry','ثبت فروش'],['import','ورود اکسل'],['table','جدول فروش'],['charts','نمودارها'],['methods','روش‌های تسویه'],['settle','انواع تسویه (فرم سفارش)']]],
@@ -1632,7 +1813,7 @@ function shell(){
   <div class="row subbar">${subs.length>1?subs.map(x=>`<button class="chip ${sub===x[0]?'on':''}" onclick="ORD.sub('${x[0]}')">${x[1]}${x[0]==='requests'&&pendingN()?' ('+fa(pendingN())+')':''}</button>`).join(''):''}<button class="chip refresh" onclick="ORD.refresh()">🔄 بروزرسانی</button></div></div>`;
  return nav+body(sub)}
 function body(sub){
- if(S.sec==='visitor')return ({days:daysTab,invites:invitesTab,bookings:bookingsTab}[sub])();
+ if(S.sec==='visitor')return ({days:daysTab,plan:planTab,invites:invitesTab,bookings:bookingsTab}[sub])();
  if(S.sec==='shop')return SHOP.admin(sub);
  if(S.sec==='links')return viewLinks();
  if(S.sec==='store')return storeFrame();
