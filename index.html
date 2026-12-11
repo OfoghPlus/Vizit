@@ -408,7 +408,15 @@ let CYCLE = null; // null یعنی هنوز از سرور نیامده
 const cycleNote = () => CYCLE === null ? DEFAULT_CYCLE : CYCLE;
 const WARN_TITLE = 'توجه مهم — لطفاً با دقت بخوانید';
 const WARN_TEXT = 'ویزیتور محترم، ثبت اطلاعات و مشخصات با شماره موبایل شما، به‌منزله توافق رسمی میان فروشگاه و شرکت شما است و تمامی موارد ثبت‌شده (از جمله نام شرکت، طرح فروش، درصدها و شرایط همکاری) حکم توافق طرفین را دارد. لطفاً همه اطلاعات را کاملاً صحیح و دقیق وارد کنید.';
-const warnBox = () => `<div class="warn" role="alert"><b>⚠️ ${WARN_TITLE} ⚠️</b><br>${esc(WARN_TEXT)}</div>`;
+const WARN_MARK = '<<<اخطار>>>', NOTE_MARK = '<<<توضیحات>>>';
+let WARN = null; // null یعنی متن پیش‌فرض؛ رشته (حتی خالی) یعنی متن ذخیره‌شده توسط مدیر
+const warnText = () => WARN === null ? WARN_TEXT : WARN;
+function parseCycle(v){
+  v = String(v == null ? '' : v);
+  if(v.indexOf(WARN_MARK) === 0){ const i = v.indexOf(NOTE_MARK); if(i > -1) return {warn:v.slice(WARN_MARK.length, i), note:v.slice(i + NOTE_MARK.length)}; }
+  return {warn:null, note:v};
+}
+const warnBox = () => warnText().trim() ? `<div class="warn" role="alert"><b>⚠️ ${WARN_TITLE} ⚠️</b><br>${esc(warnText().trim())}</div>` : '';
 const cycleInner = () => warnBox() + (cycleNote().trim() ? `<div class="note"><b>دوره ویزیت ماهانه</b><br>${esc(cycleNote())}</div>` : '');
 const cycleBox = () => `<div class="cyc">${cycleInner()}</div>`;
 let GROUPS = [];
@@ -416,7 +424,7 @@ const parseGroups = v => String(v == null ? '' : v).split('\n').map(x => x.trim(
 const groupOpts = () => GROUPS.map(g => `<option value="${esc(g)}"></option>`).join('');
 function applySettings(rows){
   (rows || []).forEach(r => {
-    if(r.key === 'cycle_note') CYCLE = r.value;
+    if(r.key === 'cycle_note'){ const c = parseCycle(r.value); CYCLE = c.note; WARN = c.warn; }
     if(r.key === 'product_groups') GROUPS = parseGroups(r.value);
     if(r.key === 'msg_templates') TPL = parseJ(r.value, {});
     if(r.key === 'visit_plan'){ const a = parseJ(r.value, []); PLAN = Array.isArray(a) ? a : []; }
@@ -1247,11 +1255,11 @@ async function cancelInv(id){
    - قالب‌ها و برنامه در جدول settings ذخیره می‌شوند (کلیدهای msg_templates و visit_plan)
    =================================================================== */
 const TPL_DEFAULT = {
-  day: 'کد نوبت‌گیری برای {تاریخ}: {کد}\nلطفاً کد را در صفحه نوبت‌دهی وارد کنید و زمان ویزیت را انتخاب کنید.\n{لینک}',
-  invite: 'سلام{نام}. نوبت ویزیت شما {تاریخ} ساعت {ساعت} نگه داشته شده است.\nکد شما: {کد}\nبرای تأیید، از لینک زیر با کد و شماره موبایل خود وارد شوید:\n{لینک}',
-  plan: 'سلام{نام}. ویزیت شما برای {تاریخ} برنامه‌ریزی شده است.\n{توضیحات}\nکد نوبت‌گیری: {کد}\nبرای ثبت ساعت ویزیت، از لینک زیر وارد شوید:\n{لینک}'
+  day: 'کد نوبت‌گیری برای {تاریخ}: {کد}\nلطفاً کد را در صفحه نوبت‌دهی وارد کنید و زمان ویزیت را انتخاب کنید.\n{اخطار}\n{لینک}',
+  invite: 'سلام{نام}. نوبت ویزیت شما {تاریخ} ساعت {ساعت} نگه داشته شده است.\nکد شما: {کد}\n{اخطار}\nبرای تأیید، از لینک زیر با کد و شماره موبایل خود وارد شوید:\n{لینک}',
+  plan: 'سلام{نام}. ویزیت شما برای {تاریخ} برنامه‌ریزی شده است.\n{توضیحات}\n{اخطار}\nکد نوبت‌گیری: {کد}\nبرای ثبت ساعت ویزیت، از لینک زیر وارد شوید:\n{لینک}'
 };
-const TPL_PH = ['تاریخ', 'تاریخ_عددی', 'روز_هفته', 'روز', 'ماه', 'سال', 'ساعت', 'کد', 'نام', 'لینک', 'توضیحات'];
+const TPL_PH = ['تاریخ', 'تاریخ_عددی', 'روز_هفته', 'روز', 'ماه', 'سال', 'ساعت', 'کد', 'نام', 'لینک', 'اخطار', 'توضیحات'];
 let TPL = {}, PLAN = [];
 const parseJ = (v, d) => { try{ if(v == null || v === '') return d; const x = typeof v === 'string' ? JSON.parse(v) : v; return x == null ? d : x; }catch(e){ return d; } };
 const tplOf = k => (TPL && TPL[k] != null && String(TPL[k]).trim() !== '') ? TPL[k] : TPL_DEFAULT[k];
@@ -1268,11 +1276,12 @@ function tplVars(o){
   v['ساعت'] = o.time ? faD(o.time) : '';
   v['نام'] = o.name ? ' ' + o.name : '';
   v['لینک'] = siteUrl();
-  v['توضیحات'] = '⚠️ ' + WARN_TITLE + ' ⚠️\n' + WARN_TEXT + (cycleNote().trim() ? '\n\n' + cycleNote().trim() : '');
+  v['اخطار'] = warnText().trim() ? '⚠️ ' + WARN_TITLE + ' ⚠️\n' + warnText().trim() : '';
+  v['توضیحات'] = cycleNote().trim();
   return v;
 }
 function fillTpl(tpl, o){
-  const v = tplVars(o), opt = ['کد', 'ساعت', 'توضیحات'];
+  const v = tplVars(o), opt = ['کد', 'ساعت', 'توضیحات', 'اخطار'];
   return String(tpl).split('\n').map(line => {
     let drop = false;
     const out = line.replace(/\{([^}\n]+)\}/g, (m, k) => { if(!(k in v)) return m; if(v[k] === '' && opt.includes(k)) drop = true; return v[k]; });
@@ -1304,7 +1313,7 @@ function dfSel(id){
 
 /* ---- ویرایش پیام‌ها و توضیحات ویزیت (بالای بخش ویزیتور) ---- */
 function tplState(){
-  if(!ui.tpl) ui.tpl = {day:tplOf('day'), invite:tplOf('invite'), plan:tplOf('plan'), note:cycleNote()};
+  if(!ui.tpl) ui.tpl = {day:tplOf('day'), invite:tplOf('invite'), plan:tplOf('plan'), warn:warnText(), note:cycleNote()};
   return ui.tpl;
 }
 function tplInput(k, v){ tplState()[k] = v; ui.tplDirty = true; }
@@ -1320,7 +1329,7 @@ function tplDate(kind){
   const iso = (ui.df && ui.df.tp) || todayStr(), j = JC.isoToJ(iso), p2 = n => String(n).padStart(2, '0');
   tplIns(kind === 'num' ? faD(j.y + '/' + p2(j.m) + '/' + p2(j.d)) : faD(j.d) + ' ' + JC.MN[j.m - 1] + ' ' + faD(j.y));
 }
-function tplReset(k){ tplState()[k] = k === 'note' ? DEFAULT_CYCLE : TPL_DEFAULT[k]; ui.tplDirty = true; render(); }
+function tplReset(k){ tplState()[k] = k === 'note' ? DEFAULT_CYCLE : k === 'warn' ? WARN_TEXT : TPL_DEFAULT[k]; ui.tplDirty = true; render(); }
 function toggleMsgs(){ ui.msgOpen = !ui.msgOpen; render(); }
 function messagesCard(forceOpen){
   const open = forceOpen || ui.msgOpen;
@@ -1338,18 +1347,19 @@ function messagesCard(forceOpen){
     ${box('day', 'پیام نوبت‌گیری روزها')}
     ${box('invite', 'پیام دعوت‌نامه شخصی')}
     ${box('plan', 'پیام برنامه ویزیت (جدول نوبت‌دهی)')}
-    ${box('note', 'توضیحات ویزیت (دوره ویزیت ماهانه)', 'به ویزیتورها نشان داده می‌شود و با برچسب {توضیحات} داخل پیام‌ها هم می‌آید. بخش «اخطار مهم» (توافق رسمی با ثبت اطلاعات) همیشه خودکار بالای این توضیحات نمایش داده می‌شود.')}
+    ${box('warn', 'اخطار مهم (با علامت ⚠️ نمایش داده می‌شود)', 'بالای توضیحات به ویزیتورها نشان داده می‌شود و با برچسب {اخطار} در ادامه پیام‌ها هم می‌آید. خالی بگذارید تا نمایش داده نشود.')}
+    ${box('note', 'توضیحات ویزیت (دوره ویزیت ماهانه)', 'به ویزیتورها نشان داده می‌شود و با برچسب {توضیحات} داخل پیام‌ها هم می‌آید. خالی بگذارید تا نمایش داده نشود.')}
     ${errHtml()}${btn('ذخیره پیام‌ها و توضیحات', 'saveMsgs()')}
     ${forceOpen ? '' : `<div class="actions"><button class="btn small ghost" onclick="toggleMsgs()">بستن</button></div>`}</section>`;
 }
 async function saveMsgs(){
   const T = tplState(), up = (key, value) => sb('/rest/v1/settings?on_conflict=key', {method:'POST', auth:true, body:{key, value}, prefer:'resolution=merge-duplicates,return=minimal'});
-  const val = {day:T.day.trim(), invite:T.invite.trim(), plan:T.plan.trim()}, note = T.note.trim();
+  const val = {day:T.day.trim(), invite:T.invite.trim(), plan:T.plan.trim()}, note = T.note.trim(), warn = T.warn.trim();
   ui.busy = true; ui.err = ''; render();
   try{
     await up('msg_templates', JSON.stringify(val));
-    await up('cycle_note', note);
-    TPL = val; CYCLE = note; ui.tpl = null; ui.tplDirty = false; ui.busy = false; render(); toast('ذخیره شد');
+    await up('cycle_note', WARN_MARK + warn + NOTE_MARK + note);
+    TPL = val; CYCLE = note; WARN = warn; ui.tpl = null; ui.tplDirty = false; ui.busy = false; render(); toast('ذخیره شد');
   }catch(e){ ui.busy = false; ownerErr(e); render(); }
 }
 
