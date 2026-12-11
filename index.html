@@ -46,6 +46,8 @@ input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--accent);
 .btn.ghost{background:transparent;color:var(--primary);border:1.5px solid var(--line)}
 .btn.danger{color:var(--bad)}
 .btn.small{padding:5px 12px;font-size:14px;border-radius:8px}
+.warn{background:color-mix(in srgb,var(--bad) 10%,var(--surface));border:2px solid var(--bad);border-radius:10px;padding:10px 14px;margin:12px 0;font-size:14.5px;line-height:1.9}
+.warn b{color:var(--bad);font-size:15.5px}
 .phs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .phs button{font:inherit;font-size:12.5px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
 .pvmsg{white-space:pre-wrap;background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:10px 12px;font-size:14px}
@@ -404,7 +406,10 @@ async function sb(path, opt){
 const DEFAULT_CYCLE = 'ویزیت‌ها به‌صورت دوره‌ای و ماهانه برگزار می‌شود: هر شرکت در هر ماه یک نوبت ویزیت دارد و نوبت‌ها به ترتیب روزهای تعیین‌شده تقسیم می‌شوند. لطفاً پیش از مراجعه، طرح فروش کالای خود را در فرم ثبت کنید تا در جلسه بررسی شود.';
 let CYCLE = null; // null یعنی هنوز از سرور نیامده
 const cycleNote = () => CYCLE === null ? DEFAULT_CYCLE : CYCLE;
-const cycleInner = () => cycleNote().trim() ? `<div class="note"><b>دوره ویزیت ماهانه</b><br>${esc(cycleNote())}</div>` : '';
+const WARN_TITLE = 'توجه مهم — لطفاً با دقت بخوانید';
+const WARN_TEXT = 'ویزیتور محترم، ثبت اطلاعات و مشخصات با شماره موبایل شما، به‌منزله توافق رسمی میان فروشگاه و شرکت شما است و تمامی موارد ثبت‌شده (از جمله نام شرکت، طرح فروش، درصدها و شرایط همکاری) حکم توافق طرفین را دارد. لطفاً همه اطلاعات را کاملاً صحیح و دقیق وارد کنید.';
+const warnBox = () => `<div class="warn" role="alert"><b>⚠️ ${WARN_TITLE} ⚠️</b><br>${esc(WARN_TEXT)}</div>`;
+const cycleInner = () => warnBox() + (cycleNote().trim() ? `<div class="note"><b>دوره ویزیت ماهانه</b><br>${esc(cycleNote())}</div>` : '');
 const cycleBox = () => `<div class="cyc">${cycleInner()}</div>`;
 let GROUPS = [];
 const parseGroups = v => String(v == null ? '' : v).split('\n').map(x => x.trim()).filter(Boolean);
@@ -479,7 +484,7 @@ function visitorView(){
     </section>`;
   }
   if(v.step === 'form'){
-    const rs = coResolve(f), wantShow = CO.loaded && rs.ok && !rs.isNew && rs.hasInfo;
+    const rs = coResolve(f), wantShow = !!v.edit || (CO.loaded && rs.ok && !rs.isNew && rs.hasInfo);
     return `<section class="card">
       <h2>ثبت مشخصات</h2>
       <p class="muted">${esc(fmtDate(v.data.date))}، ساعت ${faD(v.time)}</p>
@@ -496,7 +501,22 @@ function visitorView(){
       ${cycleBox()}
       ${errHtml()}
       ${btn('ادامه', 'submitBooking()')}
+      ${v.edit ? `<button class="btn ghost block" ${ui.busy ? 'disabled' : ''} onclick="cancelEdit()">انصراف از ویرایش</button>` : ''}
       <button class="btn ghost block" ${ui.busy ? 'disabled' : ''} onclick="refreshSlots()">تغییر زمان</button>
+    </section>`;
+  }
+  if(v.step === 'known'){
+    return `<section class="card">
+      <h2>تأیید نوبت</h2>
+      <p class="muted">${esc(fmtDate(v.data.date))}، ساعت ${faD(v.time)}</p>
+      <p class="muted">مشخصات شما قبلاً ثبت شده است. اگر تغییری نکرده، فقط تأیید کنید.</p>
+      ${knownBox(f)}
+      ${cycleBox()}
+      ${errHtml()}
+      ${btn('تأیید و ثبت نوبت', 'submitBooking()')}
+      <button class="btn ghost block" ${ui.busy ? 'disabled' : ''} onclick="editMe()">ویرایش مشخصات</button>
+      <button class="btn ghost block" ${ui.busy ? 'disabled' : ''} onclick="refreshSlots()">تغییر زمان</button>
+      <div style="text-align:center;margin-top:10px"><button class="lnk muted" onclick="notMe()">این مشخصات مال من نیست</button></div>
     </section>`;
   }
   if(v.step === 'phone'){
@@ -509,6 +529,17 @@ function visitorView(){
   if(v.step === 'inv'){
     const d = v.inv, conf = d.status === 'confirmed', rs = coResolve(f);
     const forced = !d.terms_done || (CO.loaded && (!rs.ok || rs.isNew || !rs.hasInfo));
+    if(d.terms_done && d.name && d.company && d.product_group && !forced && !ui.invEdit){
+      return `<section class="card">
+      <h2>${esc(fmtDate(d.date))}</h2>
+      <p><b>ساعت ${faD(d.time)}</b> ${conf ? '<span class="chip">ثبت‌شده</span>' : ''}</p>
+      <p class="muted">${conf ? 'نوبت شما ثبت شده است.' : 'این زمان برای شما نگه داشته شده است. مشخصات شما قبلاً ثبت شده؛ اگر تغییری نکرده، فقط تأیید کنید.'}</p>
+      ${knownBox(f)}
+      ${cycleBox()}${errHtml()}
+      ${conf ? '' : btn('تأیید و ثبت نوبت', 'quickInvite()')}
+      <button class="btn ghost block" ${ui.busy ? 'disabled' : ''} onclick="invEditOn()">ویرایش مشخصات</button>
+    </section>`;
+    }
     return `<section class="card">
       <h2>${esc(fmtDate(d.date))}</h2>
       <p><b>ساعت ${faD(d.time)}</b> ${conf ? '<span class="chip">ثبت‌شده</span>' : ''}</p>
@@ -523,6 +554,7 @@ function visitorView(){
       ${(forced || ui.editTerms) ? `${extraInfoHtml(f.info || {})}<div id="tedit">${teHtml()}</div>` : ''}
       ${cycleBox()}${errHtml()}
       ${btn(conf ? 'ذخیره تغییرات' : 'تأیید و ثبت نوبت', 'submitInvite()')}
+      ${(d.terms_done && d.name && d.company && d.product_group && !forced) ? `<button class="btn ghost block" ${ui.busy ? 'disabled' : ''} onclick="invEditOff()">انصراف از ویرایش</button>` : ''}
     </section>`;
   }
   if(v.step === 'terms'){
@@ -551,7 +583,7 @@ function visitorView(){
   return '';
 }
 
-function resetV(){ ui.v = {step:'code'}; ui.err = ''; ui.form = {}; render(); }
+function resetV(){ ui.v = {step:'code'}; ui.err = ''; ui.form = {}; ui.invEdit = false; render(); }
 async function checkCode(){
   const c = enD($('#code').value.trim());
   if(!c){ ui.err = 'کد را وارد کنید.'; render(); return; }
@@ -574,6 +606,22 @@ async function refreshSlots(){
   }catch(e){ ui.busy = false; ui.err = netMsg(e); render(); }
 }
 /* ---------- فهرست شرکت‌ها (فقط نام؛ هیچ اطلاعاتی به ویزیتور نمایش داده نمی‌شود) ---------- */
+const ME_KEY = 'vz_me';
+function meGet(){ try{ const x = JSON.parse(lsGet(ME_KEY) || 'null'); return x && x.phone && x.name && x.company && x.group ? x : null; }catch(e){ return null; } }
+function meSave(f){ const ph = normPhone(f.phone || ''); if(ph.length < 10 || !f.name || !f.company || !f.group) return; lsSet(ME_KEY, JSON.stringify({phone:ph, name:f.name, company:f.company, group:f.group, plan:f.plan || ''})); }
+function meClear(){ lsSet(ME_KEY, ''); }
+const knownBox = f => `<div class="sum"><div><b>${esc(f.name)}</b> — ${esc(f.company)}</div><div class="muted">${esc(faD(f.phone || ''))} · ${esc(f.group)}</div>${f.plan ? `<div class="muted" style="white-space:pre-wrap;margin-top:6px">${esc(f.plan.length > 160 ? f.plan.slice(0, 160) + '…' : f.plan)}</div>` : ''}</div>`;
+function editMe(){ ui.v = Object.assign({}, ui.v, {step:'form', edit:true}); ui.err = ''; render(); loadCompanies(); }
+function cancelEdit(){ ui.form = Object.assign({}, meGet() || {}); ui.v = Object.assign({}, ui.v, {step:'known', edit:false}); ui.err = ''; render(); }
+function notMe(){ meClear(); ui.form = {}; ui.v = Object.assign({}, ui.v, {step:'form', edit:false}); ui.err = ''; render(); loadCompanies(); }
+function invEditOn(){ ui.invEdit = true; ui.err = ''; render(); loadCompanies(); }
+function invEditOff(){ ui.invEdit = false; ui.editTerms = false; ui.err = ''; render(); }
+function quickInvite(){
+  const f = ui.form, rs = coResolve(f);
+  if(CO.loaded && (!rs.ok || rs.isNew || !rs.hasInfo)){ ui.invEdit = true; ui.editTerms = true; TE = blankTerms(); ui.err = 'اطلاعات این شرکت کامل نیست؛ لطفاً آن را تکمیل کنید.'; render(); return; }
+  if(!f.plan) f.plan = 'مطابق توافق قبلی';
+  submitInvite();
+}
 const normCo = s => String(s == null ? '' : s).replace(/[يى]/g, 'ی').replace(/ك/g, 'ک').replace(/\u200c/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
 let CO = {list:[], loaded:false};
 const coOpts = () => CO.list.map(c => `<option value="${esc(c.name)}"></option>`).join('');
@@ -607,7 +655,7 @@ function coTyping(){
   const el = $('#f-company'); if(!el) return;
   const f = ui.form; f.company = el.value;
   const h = $('#co-hint'); if(h) h.innerHTML = coHintHtml(f);
-  const w = $('#want-wrap'); if(w){ const r = coResolve(f); w.style.display = (CO.loaded && r.ok && !r.isNew && r.hasInfo) ? '' : 'none'; }
+  const w = $('#want-wrap'); if(w){ const r = coResolve(f); w.style.display = ((ui.v && ui.v.edit) || (CO.loaded && r.ok && !r.isNew && r.hasInfo)) ? '' : 'none'; }
 }
 function coAddNew(){
   const f = ui.form; f.company = $('#f-company').value.trim(); if(!f.company) return;
@@ -641,10 +689,11 @@ async function submitCompanyInfo(f, terms){
   try{ await sb('/rest/v1/rpc/ord_submit_company_info', {method:'POST', body:{p_company:f.company, p_data:data, p_name:f.name, p_phone:normPhone(f.phone)}}); return true; }
   catch(e){ return false; }
 }
-function pickSlot(t){ ui.form = ui.form || {}; ui.v = Object.assign({}, ui.v, {step:'form', time:t}); ui.err = ''; render(); loadCompanies(); }
+function pickSlot(t){ const me = meGet(); if(me){ ui.form = Object.assign({}, me); ui.v = Object.assign({}, ui.v, {step:'known', time:t, edit:false}); } else { ui.form = ui.form || {}; ui.v = Object.assign({}, ui.v, {step:'form', time:t, edit:false}); } ui.err = ''; render(); loadCompanies(); }
 async function submitBooking(){
   const v = ui.v; syncForm();
   const f = ui.form;
+  if(v.step === 'known' && !f.plan) f.plan = 'مطابق توافق قبلی';
   if(!f.name || !f.company || !f.phone || !f.group || !f.plan){ ui.err = 'نام، شرکت، شماره تماس، گروه کالایی و توضیحات طرح فروش را کامل وارد کنید.'; render(); return; }
   if(normPhone(f.phone).length < 10){ ui.err = 'شماره تماس معتبر نیست.'; render(); return; }
   const rs = coResolve(f);
@@ -670,6 +719,7 @@ async function doBook(terms){
   try{
     await sb('/rest/v1/rpc/book_slot', {method:'POST', body:{p_code:v.code, p_time:v.time, p_name:f.name, p_company:f.company, p_phone:f.phone, p_plan:f.plan, p_group:f.group, p_terms:terms ? legacyTerms(terms) : null}});
     const okInfo = await submitCompanyInfo(f, terms);
+    meSave(f);
     ui.busy = false;
     ui.v = {step:'done', infoFailed:!okInfo, booking:{date:v.data.date, time:v.time, name:f.name, company:f.company}}; ui.form = {}; render();
   }catch(e){
@@ -701,8 +751,9 @@ async function openInvite(){
   try{
     const d = await sb('/rest/v1/rpc/invite_open', {method:'POST', body:{p_code:code, p_phone:ph}});
     ui.busy = false;
-    ui.form = {name:d.name || '', company:d.company || '', group:d.product_group || '', plan:'', phone:ph};
-    TE = blankTerms(); ui.editTerms = !d.terms_done;
+    const me = meGet();
+    ui.form = {name:d.name || '', company:d.company || '', group:d.product_group || '', plan:(me && me.phone === ph) ? me.plan : '', phone:ph};
+    TE = blankTerms(); ui.editTerms = !d.terms_done; ui.invEdit = false;
     ui.v = {step:'inv', code, phone:ph, inv:d}; render(); loadCompanies();
   }catch(e){
     ui.busy = false; ui.err = invErr(e);
@@ -730,6 +781,7 @@ async function submitInvite(){
     await sb('/rest/v1/rpc/invite_confirm', {method:'POST', body:{p_code:v.code, p_phone:v.phone, p_name:f.name, p_company:f.company, p_group:f.group, p_plan:f.plan, p_terms:terms ? legacyTerms(terms) : null}});
     f.phone = f.phone || v.phone;
     const okInfo = await submitCompanyInfo(f, terms);
+    meSave(f); ui.invEdit = false;
     ui.busy = false;
     ui.v = {step:'done', edited:conf, infoFailed:!okInfo, booking:{date:d.date, time:d.time, name:f.name, company:f.company}}; ui.form = {}; render();
   }catch(e){ ui.busy = false; ui.err = invErr(e); render(); }
@@ -1216,7 +1268,7 @@ function tplVars(o){
   v['ساعت'] = o.time ? faD(o.time) : '';
   v['نام'] = o.name ? ' ' + o.name : '';
   v['لینک'] = siteUrl();
-  v['توضیحات'] = cycleNote().trim();
+  v['توضیحات'] = '⚠️ ' + WARN_TITLE + ' ⚠️\n' + WARN_TEXT + (cycleNote().trim() ? '\n\n' + cycleNote().trim() : '');
   return v;
 }
 function fillTpl(tpl, o){
@@ -1286,7 +1338,7 @@ function messagesCard(forceOpen){
     ${box('day', 'پیام نوبت‌گیری روزها')}
     ${box('invite', 'پیام دعوت‌نامه شخصی')}
     ${box('plan', 'پیام برنامه ویزیت (جدول نوبت‌دهی)')}
-    ${box('note', 'توضیحات ویزیت (دوره ویزیت ماهانه)', 'به ویزیتورها نشان داده می‌شود و با برچسب {توضیحات} داخل پیام‌ها هم می‌آید. خالی بگذارید تا نمایش داده نشود.')}
+    ${box('note', 'توضیحات ویزیت (دوره ویزیت ماهانه)', 'به ویزیتورها نشان داده می‌شود و با برچسب {توضیحات} داخل پیام‌ها هم می‌آید. بخش «اخطار مهم» (توافق رسمی با ثبت اطلاعات) همیشه خودکار بالای این توضیحات نمایش داده می‌شود.')}
     ${errHtml()}${btn('ذخیره پیام‌ها و توضیحات', 'saveMsgs()')}
     ${forceOpen ? '' : `<div class="actions"><button class="btn small ghost" onclick="toggleMsgs()">بستن</button></div>`}</section>`;
 }
@@ -1380,6 +1432,50 @@ function planTab(){
   setTimeout(pfPrev, 0);
   return messagesCard(false) + form + `<h3 style="margin:16px 0 8px">جدول نوبت‌دهی</h3><div class="actions" style="margin:0 0 8px">${chips}</div>` +
     (list.length ? `<section class="card">${rows}</section>` : `<p class="muted">${all.length ? 'موردی در این فیلتر نیست.' : 'هنوز ردیفی ثبت نشده.'}</p>`);
+}
+
+
+/* ---------- جدول ویزیت‌ها (نوبت‌های ثبت‌شده + دعوت‌نامه‌ها) ---------- */
+function schedRows(){
+  const t5 = x => String(x || '').slice(0, 5), vis = ph => O.visitors.find(v => normPhone(v.phone) === ph) || {};
+  const rows = O.bookings.map(b => { const ph = normPhone(b.phone); return {date:b.date, time:t5(b.time), company:b.company || '', name:b.name || '', phone:ph, group:b.product_group || vis(ph).product_group || '', st:'ثبت‌شده'}; });
+  O.invites.forEach(i => {
+    const st = invState(i); if(st !== 'active' && st !== 'confirmed') return;
+    const ph = normPhone(i.phone); if(rows.some(r => r.date === i.date && r.time === t5(i.time) && r.phone === ph)) return;
+    const v = vis(ph);
+    rows.push({date:i.date, time:t5(i.time), company:v.company || '', name:i.name || v.name || '', phone:ph, group:v.product_group || '', st:st === 'active' ? 'دعوت‌شده (در انتظار تأیید)' : 'ثبت‌شده'});
+  });
+  return rows.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+}
+function schedFiltered(){
+  const t = todayStr(), q = enD(ui.sq || '').trim().toLowerCase(), g = ui.sg || '', w = ui.sw || 'up';
+  return schedRows().filter(r => (w === 'all' || (w === 'up' ? r.date >= t : r.date < t)) && (!g || r.group === g) &&
+    (!q || [r.company, r.name, r.phone, r.group].join(' ').toLowerCase().indexOf(q) > -1));
+}
+const schedDay = d => { const j = JC.isoToJ(d); return {wd:JC.WD[JC.wdJs(j.y, j.m, j.d)], num:faD(j.y + '/' + String(j.m).padStart(2, '0') + '/' + String(j.d).padStart(2, '0'))}; };
+function schedTable(){
+  const list = schedFiltered(), t = todayStr();
+  if(!list.length) return `<p class="muted">موردی پیدا نشد.</p>`;
+  return `<p class="muted">${faD(list.length)} ویزیت</p><div class="tbl"><table><thead><tr>
+    <th>تاریخ</th><th>روز</th><th>ساعت</th><th>شرکت</th><th>ویزیتور</th><th>موبایل</th><th>گروه کالایی</th><th>وضعیت</th></tr></thead><tbody>` +
+    list.map(r => { const d = schedDay(r.date); return `<tr style="${r.date < t ? 'opacity:.6' : ''}"><td>${d.num}</td><td>${d.wd}</td><td>${faD(r.time)}</td><td><b>${esc(r.company || '—')}</b></td><td>${esc(r.name || '—')}</td>
+      <td><a href="tel:${esc(r.phone)}">${esc(faD(r.phone))}</a></td><td>${esc(r.group || '—')}</td><td>${esc(r.st)}</td></tr>`; }).join('') + `</tbody></table></div>`;
+}
+function filterT(){ ui.sq = $('#sq').value; ui.sg = $('#sg').value; ui.sw = $('#sw').value; $('#stt').innerHTML = schedTable(); }
+function schedCopy(){
+  const c = x => String(x == null ? '' : x).replace(/[\t\r\n]+/g, ' ');
+  const rows = [['تاریخ', 'روز', 'ساعت', 'شرکت', 'ویزیتور', 'موبایل', 'گروه کالایی', 'وضعیت']].concat(schedFiltered().map(r => { const d = schedDay(r.date); return [d.num, d.wd, faD(r.time), r.company, r.name, r.phone, r.group, r.st]; }));
+  copyText(rows.map(r => r.map(c).join('\t')).join('\n'));
+}
+function schedTab(){
+  const groups = [...new Set(schedRows().map(r => r.group).filter(Boolean).concat(GROUPS))].sort(), w = ui.sw || 'up';
+  return `${errHtml()}<section class="card">
+    <input id="sq" placeholder="جستجو: شرکت، نام، موبایل…" value="${esc(ui.sq || '')}" oninput="filterT()" aria-label="جستجو">
+    <div class="row2" style="margin-top:8px">
+      <select id="sg" onchange="filterT()" aria-label="فیلتر گروه"><option value="">همه گروه‌ها</option>${groups.map(g => `<option value="${esc(g)}" ${g === ui.sg ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select>
+      <select id="sw" onchange="filterT()" aria-label="بازه"><option value="up" ${w === 'up' ? 'selected' : ''}>ویزیت‌های پیش‌رو</option><option value="past" ${w === 'past' ? 'selected' : ''}>گذشته</option><option value="all" ${w === 'all' ? 'selected' : ''}>همه</option></select></div>
+    <div class="actions"><button class="btn small ghost" onclick="schedCopy()">کپی جدول (اکسل)</button><button class="btn small ghost" onclick="loadOwner()">به‌روزرسانی</button></div></section>
+    <div id="stt">${schedTable()}</div>`;
 }
 
 /* ---------- ویرایش نوبت، بازه و کد روز ---------- */
@@ -1790,7 +1886,7 @@ const wrap=(inner,key,fab)=>`<div class="ord-root" data-v="${key}">${inner}${fab
 const pendingN=()=>(S.subm||[]).filter(x=>x.status==='pending').length;
 
 const SEC={dash:['داشبورد',[['reports','گزارش‌ها'],['liquid','نقدینگی و چک'],['daily','جدول روز به روز'],['notes','یادداشت و برنامه']]],
- visitor:['ویزیتور',[['days','روزها (بازه زمانی)'],['plan','برنامه ویزیت'],['invites','دعوت‌ها'],['bookings','نوبت‌ها']]],
+ visitor:['ویزیتور',[['days','روزها (بازه زمانی)'],['plan','برنامه ویزیت'],['table','جدول ویزیت‌ها'],['invites','دعوت‌ها'],['bookings','نوبت‌ها']]],
  orders:['سفارشات',[['list','سفارش‌ها'],['table','جدول سفارش'],['qr','QR ثبت شرکت']]],
  finance:['مالی',[['cheques','چک‌ها'],['growth','نمودار رشد'],['cash','جدول نقد و چک'],['accounts','حساب شرکت‌ها'],['profit','سود و مارژین']]],
  sales:['فروش',[['entry','ثبت فروش'],['import','ورود اکسل'],['table','جدول فروش'],['charts','نمودارها'],['methods','روش‌های تسویه'],['settle','انواع تسویه (فرم سفارش)']]],
@@ -1813,7 +1909,7 @@ function shell(){
   <div class="row subbar">${subs.length>1?subs.map(x=>`<button class="chip ${sub===x[0]?'on':''}" onclick="ORD.sub('${x[0]}')">${x[1]}${x[0]==='requests'&&pendingN()?' ('+fa(pendingN())+')':''}</button>`).join(''):''}<button class="chip refresh" onclick="ORD.refresh()">🔄 بروزرسانی</button></div></div>`;
  return nav+body(sub)}
 function body(sub){
- if(S.sec==='visitor')return ({days:daysTab,plan:planTab,invites:invitesTab,bookings:bookingsTab}[sub])();
+ if(S.sec==='visitor')return ({days:daysTab,plan:planTab,table:schedTab,invites:invitesTab,bookings:bookingsTab}[sub])();
  if(S.sec==='shop')return SHOP.admin(sub);
  if(S.sec==='links')return viewLinks();
  if(S.sec==='store')return storeFrame();
