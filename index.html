@@ -47,6 +47,8 @@ input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--accent);
 .btn.danger{color:var(--bad)}
 .btn.small{padding:5px 12px;font-size:14px;border-radius:8px}
 .warn{background:color-mix(in srgb,var(--bad) 10%,var(--surface));border:2px solid var(--bad);border-radius:10px;padding:10px 14px;margin:12px 0;font-size:14.5px;line-height:1.9}
+.dtchip{position:fixed;z-index:100000;background:var(--primary,var(--accent,#2f4b8f));color:#fff;border:0;border-radius:999px;padding:5px 14px;font:inherit;font-size:13px;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.28)}
+.dtchip[hidden]{display:none}
 .warn b{color:var(--bad);font-size:15.5px}
 .phs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .phs button{font:inherit;font-size:12.5px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
@@ -2028,16 +2030,16 @@ function openOrder(o){
   if(!isNew)rec.id=o.id;else{rec.created_by_name=me.name;rec.created_by=jwtSub()}g('f_save').disabled=true;
   try{const sv=await DB.save('ord_orders',rec);let rn='';try{await saveOret((sv&&sv.id)||o.id,retCtl.get())}catch(ex){rn=' (ثبت ضایعات/مرجوعی انجام نشد: '+err(ex)+')'}m.close();note((isNew?'سفارش ثبت شد ✓':'ذخیره شد ✓')+rn,rn?6000:undefined);await reload()}catch(x){note('خطا: '+err(x),5000);g('f_save').disabled=false}}}
 
-const CHQ_F=[['cheque_date','تاریخ چک'],['payee','نام چک ثبتی'],['company','شرکت'],['national_id','کد ملی'],['amount','مبلغ'],['days','مدت (روز)'],['from_date','از تاریخ'],['code1','کد ۱'],['code2','کد ۲'],['serial','سریال'],['book','دسته چک'],['notes','توضیحات']];
+const CHQ_F=[['from_date','تاریخ ثبت چک'],['cheque_date','تاریخ تسویه چک'],['payee','نام چک ثبتی'],['company','شرکت'],['national_id','کد ملی'],['amount','مبلغ'],['days','مدت (روز)'],['code1','کد ۱'],['code2','کد ۲'],['serial','سریال'],['book','دسته چک'],['notes','توضیحات']];
 function chqFiltered(){const q=norm(S.cq),f=parseDate(S.cf),t=parseDate(S.ct);
  return S.cheques.filter(c=>{if(q&&!norm([c.payee,c.company,c.national_id,c.serial,c.book,c.notes,c.code1,c.code2].join(' ')).includes(q))return false;
   if(f&&(c._key==null||c._key<keyOf(f)))return false;if(t&&(c._key==null||c._key>keyOf(t)))return false;return true}).sort((x,y)=>(y.row_no||0)-(x.row_no||0))}
 function chqList(){const a=chqFiltered();const sum=a.reduce((s,c)=>s+(c.amount||0),0);
  return `<div class="hint" style="margin-bottom:6px">${fa(a.length)} چک · جمع مبلغ: <b>${fa(sum)}</b></div><div class="grid">${a.slice(0,S.climit||60).map(c=>`<div class="ord" data-id="${esc(c.id)}"><h3><span class="tag">${faTxt(c.row_no||'')}</span>${esc(c.payee||'—')} <span class="muted" style="font-weight:400">${esc(c.company||'')}</span></h3>
- <div class="meta">${showD(c.cheque_date)}${c._key==null&&c.cheque_date?' <span class="tag warn">تاریخ نامعتبر</span>':''} · مدت: ${fa(c.days)} روز · از: ${showD(c.from_date)}<br><span class="amt">${fa(c.amount)}</span> ${esc(c.book||'')} ${c.serial?'· سریال '+esc(c.serial):''}${c.notes?'<br>📝 '+esc(c.notes):''}</div>
+ <div class="meta">تسویه: ${showD(c.cheque_date)}${c._key==null&&c.cheque_date?' <span class="tag warn">تاریخ نامعتبر</span>':''} · مدت: ${fa(c.days)} روز · ثبت: ${showD(c.from_date)}<br><span class="amt">${fa(c.amount)}</span> ${esc(c.book||'')} ${c.serial?'· سریال '+esc(c.serial):''}${c.notes?'<br>📝 '+esc(c.notes):''}</div>
  <div class="row" style="margin-top:7px"><button class="btn sm" data-a="edit">ویرایش</button><button class="btn red sm" data-a="del">حذف</button></div></div>`).join('')||'<div class="muted">چکی پیدا نشد</div>'}</div>${a.length>(S.climit||60)?`<div style="text-align:center;margin-top:10px"><button class="btn sec" id="cmore">نمایش بیشتر</button></div>`:''}`}
 function viewCheques(){return `<div class="card"><div class="row"><div class="fld" style="flex:2"><input id="kq" placeholder="جستجو: نام، شرکت، سریال…" value="${esc(S.cq)}"></div><button class="btn" id="kadd">＋ چک جدید</button><button class="btn sec" id="kx">خروجی CSV</button></div>
- <div class="row"><div class="fld"><label>از تاریخ چک</label><input id="kf" value="${esc(S.cf)}" inputmode="numeric"></div><div class="fld"><label>تا تاریخ چک</label><input id="kt" value="${esc(S.ct)}" inputmode="numeric"></div></div></div><div id="klist">${chqList()}</div>`}
+ <div class="row"><div class="fld"><label>از تاریخ تسویه چک</label><input id="kf" value="${esc(S.cf)}" inputmode="numeric"></div><div class="fld"><label>تا تاریخ تسویه چک</label><input id="kt" value="${esc(S.ct)}" inputmode="numeric"></div></div></div><div id="klist">${chqList()}</div>`}
 function bindKList(){const l=$('#klist');l.innerHTML=chqList();const mb=$('#cmore');if(mb)mb.onclick=()=>{S.climit=(S.climit||60)+60;bindKList()};
  $$('.ord',l).forEach(el=>{const c=S.cheques.find(x=>String(x.id)===el.dataset.id);$$('button',el).forEach(b=>b.onclick=()=>{
   if(b.dataset.a==='edit')openCheque(c);else if(confirm('این چک حذف شود؟'))DB.del('ord_cheques',c.id).then(()=>{note('حذف شد');reload()}).catch(e=>note(err(e),4000))})})}
@@ -2045,14 +2047,14 @@ function bindChq(){let t;$('#kq').oninput=e=>{S.cq=e.target.value;clearTimeout(t
  $('#kf').onchange=e=>{S.cf=e.target.value;bindKList()};$('#kt').onchange=e=>{S.ct=e.target.value;bindKList()};
  $('#kadd').onclick=()=>openCheque();$('#kx').onclick=()=>download('cheques.csv',csv(chqFiltered(),[['row_no','ردیف']].concat(CHQ_F)));bindKList()}
 function openCheque(c){const isNew=!c;c=c||{};
- const m=modal(`<h2>${isNew?'چک جدید':'ویرایش چک'}</h2><form id="kf2" autocomplete="off">${CHQ_F.map(f=>f[0]==='notes'?`<div class="fld"><label>${f[1]}</label><textarea id="k_${f[0]}">${esc(c[f[0]]||'')}</textarea></div>`:(f[0]==='amount'?moneyIn('k_amount',f[1]+' (ریال)',c.amount):input('k_'+f[0],f[1],c[f[0]]!=null?c[f[0]]:'',f[0]==='days'?'inputmode="numeric"':''))).join('')}
+ const m=modal(`<h2>${isNew?'چک جدید':'ویرایش چک'}</h2><form id="kf2" autocomplete="off">${CHQ_F.map(f=>f[0]==='notes'?`<div class="fld"><label>${f[1]}</label><textarea id="k_${f[0]}">${esc(c[f[0]]||'')}</textarea></div>`:(f[0]==='amount'?moneyIn('k_amount',f[1]+' (ریال)',c.amount):input('k_'+f[0],f[1],c[f[0]]!=null?c[f[0]]:(isNew&&f[0]==='from_date'?fmtD(todayJ()):''),f[0]==='days'?'inputmode="numeric"':(f[0]==='company'?'list="dl_kc" autocomplete="off"':'')))).join('')}<datalist id="dl_kc">${[...new Set(S.companies.map(x=>x.name).filter(Boolean))].map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
  <div class="hint" id="kh"></div><div class="row" style="margin-top:12px"><button class="btn" id="k_save">ذخیره</button><button type="button" class="btn sec" id="k_cancel">انصراف</button></div></form>`);
  const dh=()=>{const d=parseDate($('#k_cheque_date',m).value);$('#kh',m).textContent=d?weekday(d)+' '+faTxt(fmtD(d)):($('#k_cheque_date',m).value?'⚠ تاریخ نامعتبر':'')};$('#k_cheque_date',m).oninput=dh;dh();
  $('#k_cancel',m).onclick=()=>m.close();
  m.addEventListener('keydown',e=>{if(e.key==='Escape')m.close();if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();const els=$$('input,textarea',m);const i=els.indexOf(e.target);if(i===els.length-1)$('#k_save',m).click();else els[i+1].focus()}});
  setTimeout(()=>$('#k_cheque_date',m).focus(),50);
  $('#kf2',m).onsubmit=async e=>{e.preventDefault();const rec={};CHQ_F.forEach(f=>{let v=$('#k_'+f[0],m).value.trim();rec[f[0]]=v||null});
-  rec.amount=toNum(rec.amount);rec.days=toNum(rec.days);if(rec.cheque_date){const d=parseDate(rec.cheque_date);if(d)rec.cheque_date=fmtD(d)}
+  rec.amount=toNum(rec.amount);rec.days=toNum(rec.days);if(rec.cheque_date){const d=parseDate(rec.cheque_date);if(d)rec.cheque_date=fmtD(d)}if(rec.from_date){const d2=parseDate(rec.from_date);if(d2)rec.from_date=fmtD(d2)}
   if(rec.amount==null)return note('مبلغ را وارد کنید');if(!isNew)rec.id=c.id;else rec.row_no=S.cheques.reduce((m,x)=>Math.max(m,x.row_no||0),0)+1;
   try{await DB.save('ord_cheques',rec);m.close();note('ذخیره شد ✓');await reload()}catch(x){note('خطا: '+err(x),5000)}}}
 
@@ -2171,7 +2173,7 @@ function viewCash(){const t=todayJ();if(!S.cashf){S.cashf=fmtD({y:t.y,m:t.m,d:1}
  const a=parseDate(S.cashf),b=parseDate(S.casht);let rows=[];if(a&&b&&keyOf(b)>=keyOf(a)&&j2d(b.y,b.m,b.d)-j2d(a.y,a.m,a.d)<=20000)rows=cashRows(keyOf(a),keyOf(b));
  const sm=k=>rows.reduce((s,r)=>s+r[k],0);
  return `<div class="card"><h2>جدول نقد و چک روزانه</h2>${presetBar('c')}<div class="row"><div class="fld"><label>از تاریخ</label><input id="kcF" value="${esc(S.cashf)}" inputmode="numeric"></div><div class="fld"><label>تا تاریخ</label><input id="kcT" value="${esc(S.casht)}" inputmode="numeric"></div><button class="chip" id="kcM">این ماه</button><button class="chip" id="kcX">خروجی CSV</button></div>
-  <div class="hint">نقدی: سفارش‌های «نقد» بر اساس تاریخ خرید · چک: بر اساس تاریخ چک · ${rows.length?fa(rows.length)+' روز':'⚠ بازه نامعتبر'}</div>
+  <div class="hint">نقدی: سفارش‌های «نقد» بر اساس تاریخ خرید · چک: بر اساس تاریخ تسویه چک · ${rows.length?fa(rows.length)+' روز':'⚠ بازه نامعتبر'}</div>
   <div class="scroll"><table><tr><th>تاریخ</th><th>روز</th><th>نقدی</th><th>تعداد نقدی</th><th>چک</th><th>تعداد چک</th><th>تسویه متنوع</th><th>تعداد متنوع</th><th>جمع نقد و چک</th><th>جمع تجمعی</th></tr>
   <tr style="font-weight:700;background:var(--bg)"><td colspan="2">جمع بازه</td><td>${fa(sm('cash'))}</td><td>${fa(sm('n'))}</td><td>${fa(sm('chq'))}</td><td>${fa(sm('cn'))}</td><td>${fa(sm('mix'))}</td><td>${fa(sm('mn'))}</td><td>${fa(sm('tot'))}</td><td></td></tr>
   ${rows.map(r=>`<tr class="${r.wd==='جمعه'?'fri':''}"><td>${faTxt(fmtD(r.d))}</td><td>${r.wd}</td><td>${fa(r.cash)}</td><td>${r.n?fa(r.n):''}</td><td>${fa(r.chq)}</td><td>${r.cn?fa(r.cn):''}</td><td>${r.mix?fa(r.mix):''}</td><td>${r.mn?fa(r.mn):''}</td><td class="${sumTone(r.tot)}"><b>${fa(r.tot)}</b></td><td>${fa(r.cum)}</td></tr>`).join('')}</table></div></div>`}
@@ -2904,7 +2906,7 @@ function bindAccounts(){
  $$('tr[data-ac]').forEach(tr=>tr.onclick=()=>{const r=accountRows().find(x=>x.k===tr.dataset.ac);if(!r)return;
   const m=modal(`<h2>${esc(r.name)}</h2><div class="mt"><div><small>جمع خرید</small><b>${fa(r.total)}</b></div><div><small>چک‌ها</small><b>${fa(r.chqPast+r.chqFuture)}</b></div><div class="okc"><small>مانده برآوردی</small><b>${fa(r.bal)}</b></div></div>
    <h3>سفارش‌ها</h3><div class="scroll" style="max-height:25vh"><table><tr><th>تاریخ</th><th>محصول</th><th>مبلغ</th><th>تسویه</th><th>وضعیت</th></tr>${r.orders.sort((x,y)=>(y._buy||0)-(x._buy||0)).map(o=>`<tr><td>${faTxt(o.buy_date||'')}</td><td>${esc(o.product||'')}</td><td>${fa(o.amount)}</td><td>${esc(o.settle_type||'')}</td><td>${esc(o.status||'')}</td></tr>`).join('')}</table></div>
-   <h3>چک‌ها</h3><div class="scroll" style="max-height:25vh"><table><tr><th>تاریخ چک</th><th>نام</th><th>مبلغ</th></tr>${r.chq.sort((x,y)=>(y._key||0)-(x._key||0)).map(c=>`<tr><td>${faTxt(c.cheque_date||'')}</td><td>${esc(c.payee||'')}</td><td>${fa(c.amount)}</td></tr>`).join('')||'<tr><td colspan="3" class="muted">چکی نیست</td></tr>'}</table></div>
+   <h3>چک‌ها</h3><div class="scroll" style="max-height:25vh"><table><tr><th>تاریخ تسویه چک</th><th>نام</th><th>مبلغ</th></tr>${r.chq.sort((x,y)=>(y._key||0)-(x._key||0)).map(c=>`<tr><td>${faTxt(c.cheque_date||'')}</td><td>${esc(c.payee||'')}</td><td>${fa(c.amount)}</td></tr>`).join('')||'<tr><td colspan="3" class="muted">چکی نیست</td></tr>'}</table></div>
    <div class="row" style="margin-top:10px"><button class="btn sec" id="acc">بستن</button></div>`);$('#acc',m).onclick=()=>m.close()})}
 
 /* ---------- فیش حقوقی ---------- */
@@ -3071,11 +3073,11 @@ function bindList(){
 function chqTone(c){if(c._key==null)return '';const t=todayJ(),d=keyToObj(c._key);const diff=j2d(d.y,d.m,d.d)-j2d(t.y,t.m,t.d);return diff<0?'bad':diff<=10?'orange':diff<=20?'unk':''}
 function chqList(){const a=chqFiltered();const sum=a.reduce((s,c)=>s+(c.amount||0),0);
  return `<div class="hint" style="margin-bottom:6px">${fa(a.length)} چک · جمع مبلغ: <b>${fa(sum)}</b> ریال · <span style="color:var(--bad)">■</span> سررسید گذشته &nbsp; <span style="color:#fd7e14">■</span> تا ۱۰ روز آینده &nbsp; <span style="color:#d9b800">■</span> تا ۲۰ روز آینده</div><div class="grid">${a.slice(0,S.climit||60).map(c=>`<div class="ord ${chqTone(c)}" data-id="${esc(c.id)}"><h3><span class="tag">${faTxt(c.row_no||'')}</span>${esc(c.payee||'—')} <span class="muted" style="font-weight:400">${esc(c.company||'')}</span></h3>
- <div class="meta">${showD(c.cheque_date)}${c._key==null&&c.cheque_date?' <span class="tag warn">تاریخ نامعتبر</span>':''} · مدت: ${fa(c.days)} روز · از: ${showD(c.from_date)}<br><span class="amt">${fa(c.amount)}</span> ریال ${esc(c.book||'')} ${c.serial?'· سریال '+esc(c.serial):''}${c.notes?'<br>📝 '+esc(c.notes):''}</div>
+ <div class="meta">تسویه: ${showD(c.cheque_date)}${c._key==null&&c.cheque_date?' <span class="tag warn">تاریخ نامعتبر</span>':''} · مدت: ${fa(c.days)} روز · ثبت: ${showD(c.from_date)}<br><span class="amt">${fa(c.amount)}</span> ریال ${esc(c.book||'')} ${c.serial?'· سریال '+esc(c.serial):''}${c.notes?'<br>📝 '+esc(c.notes):''}</div>
  <div class="row" style="margin-top:7px"><button class="btn sm" data-a="edit">ویرایش</button><button class="btn red sm" data-a="del">حذف</button></div></div>`).join('')||'<div class="muted">چکی پیدا نشد</div>'}</div>${a.length>(S.climit||60)?`<div style="text-align:center;margin-top:10px"><button class="btn sec" id="cmore">نمایش بیشتر</button></div>`:''}`}
 function viewCheques(){return `<div class="card"><div class="row"><div class="fld" style="flex:2"><input id="kq" placeholder="جستجو: نام، شرکت، سریال…" value="${esc(S.cq)}"></div><button class="btn" id="kadd">＋ چک جدید</button><button class="btn sec" id="kx">خروجی CSV</button></div>
  ${presetBar('k')}<div class="chips"><button class="chip" id="kClear">✕ پاک کردن تاریخ</button></div>
- <div class="row"><div class="fld"><label>از تاریخ چک</label><input id="kf" value="${esc(S.cf)}" inputmode="numeric"></div><div class="fld"><label>تا تاریخ چک</label><input id="kt" value="${esc(S.ct)}" inputmode="numeric"></div></div></div><div id="klist">${chqList()}</div>`}
+ <div class="row"><div class="fld"><label>از تاریخ تسویه چک</label><input id="kf" value="${esc(S.cf)}" inputmode="numeric"></div><div class="fld"><label>تا تاریخ تسویه چک</label><input id="kt" value="${esc(S.ct)}" inputmode="numeric"></div></div></div><div id="klist">${chqList()}</div>`}
 function bindChq(){let t;$('#kq').oninput=e=>{S.cq=e.target.value;clearTimeout(t);t=setTimeout(()=>{S.climit=60;bindKList()},200)};
  $('#kf').onchange=e=>{S.cf=e.target.value;bindKList()};$('#kt').onchange=e=>{S.ct=e.target.value;bindKList()};
  bindPresets((id,a,z)=>{S.cf=a;S.ct=z});$('#kClear').onclick=()=>{S.cf='';S.ct='';render()};
@@ -3118,7 +3120,7 @@ function bindAccounts(){
  $$('tr[data-ac]').forEach(tr=>tr.onclick=()=>{const r=accountRows().find(x=>x.k===tr.dataset.ac);if(!r)return;
   const m=modal(`<h2>${esc(r.name)}</h2><div class="mt"><div><small>مبلغ کل خرید</small><b>${fa(r.total)}</b></div><div><small>چک‌ها</small><b>${fa(r.chqPast+r.chqFuture)}</b></div><div class="okc"><small>مانده برآوردی</small><b>${fa(r.bal)}</b></div></div>
    <h3>سفارش‌ها</h3><div class="scroll" style="max-height:25vh"><table><tr><th>تاریخ</th><th>محصول</th><th>مبلغ</th><th>تسویه</th><th>وضعیت</th></tr>${r.orders.sort((x,y)=>(y._buy||0)-(x._buy||0)).map(o=>`<tr><td>${faTxt(o.buy_date||'')}</td><td>${esc(o.product||'')}</td><td>${fa(o.amount)}</td><td>${esc(o.settle_type||'')}</td><td>${esc(o.status||'')}</td></tr>`).join('')}</table></div>
-   <h3>چک‌ها</h3><div class="scroll" style="max-height:25vh"><table><tr><th>تاریخ چک</th><th>نام</th><th>مبلغ</th><th>وضعیت</th></tr>${r.chq.sort((x,y)=>(y._key||0)-(x._key||0)).map(c=>`<tr><td>${faTxt(c.cheque_date||'')}</td><td>${esc(c.payee||'')}</td><td>${fa(c.amount)}</td><td>${c._key!=null&&c._key<=keyOf(todayJ())?'تسویه‌شده':'آینده'}</td></tr>`).join('')||'<tr><td colspan="4" class="muted">چکی نیست</td></tr>'}</table></div>
+   <h3>چک‌ها</h3><div class="scroll" style="max-height:25vh"><table><tr><th>تاریخ تسویه چک</th><th>نام</th><th>مبلغ</th><th>وضعیت</th></tr>${r.chq.sort((x,y)=>(y._key||0)-(x._key||0)).map(c=>`<tr><td>${faTxt(c.cheque_date||'')}</td><td>${esc(c.payee||'')}</td><td>${fa(c.amount)}</td><td>${c._key!=null&&c._key<=keyOf(todayJ())?'تسویه‌شده':'آینده'}</td></tr>`).join('')||'<tr><td colspan="4" class="muted">چکی نیست</td></tr>'}</table></div>
    <div class="row" style="margin-top:10px"><button class="btn sec" id="acc">بستن</button></div>`);$('#acc',m).onclick=()=>m.close()})}
 
 /* --- فیش حقوقی داخل بخش حقوق --- */
@@ -4268,6 +4270,98 @@ function mfDash(){if(!mfEnsure())return mfWait();const pend=mfLive('chq').filter
  return `<div class="ord-root" data-v="mfin.dash">${(window.__tkCard&&window.__tkCard())||''}${mfHead('داشبورد مالی محمد')}<div class="card"><div class="mt">${K('چک دریافتی در انتظار',fa(mfSum(pi,'a')))}${K('چک پرداختی در انتظار',fa(mfSum(po,'a')))}${K('نقد دریافتی این ماه',fa(cin))}${K('نقد پرداختی این ماه',fa(cout))}${K('سفارش‌های در جریان',fa(os.length))}${K('مانده بدهی سفارش‌ها',fa(unpaid),unpaid>0?'var(--bad)':'')}</div></div>
  <div class="card"><h3>چک‌های سررسید نزدیک و عقب‌افتاده</h3>${soon.map(x=>{const d=mfDays(x.d);return `<div class="row" style="border-top:1px solid var(--line);padding:6px 0;justify-content:space-between"><span><b>${x.kind==='out'?'پرداختی':'دریافتی'}</b> · ${esc(x.n||'')} · ${fa(x.a)}</span><span style="color:${d<0?'var(--bad)':'#b45309'};font-weight:700">${d<0?fa(-d)+' روز گذشته':d===0?'امروز':fa(d)+' روز دیگر'}</span></div>`}).join('')||'<div class="muted">چک نزدیکی نداریم ✓</div>'}</div></div>`}
 function mfBindDash(){if(window.__tkBind)window.__tkBind()}
+
+/* ---- کمک‌کننده تاریخ و فهرست شرکت (برای همه فیلدهای تاریخ برنامه) ----
+   - قالب ۰۰۰۰/۰۰/۰۰ هنگام تایپ: بعد از سال و بعد از ماه خودکار «/» می‌آید
+   - دکمه «امروز» هنگام انتخاب هر فیلد تاریخ
+   - فهرست پیشنهادی نام شرکت در فیلدهای «شرکت» */
+(function dateAssist(){
+  const IDS = new Set(['f_buy','f_ship','k_cheque_date','k_from_date','kf','kt','dDay','dFrom','dTo','dtFrom','dtTo','kcF','kcT','lfF','lfT','stF','stT','scF','scT','pfF','pfT','ofrom','oto']);
+  const labelOf = el => { try{ const l = el.id ? document.querySelector('label[for="' + el.id + '"]') : null; return l ? l.textContent : ''; }catch(e){ return ''; } };
+  const isDate = el => {
+    if(!el || el.tagName !== 'INPUT') return false;
+    const t = el.type || 'text'; if(t !== 'text' && t !== 'tel') return false;
+    if(el.dataset.nodate) return false;
+    if(el.dataset.date || IDS.has(el.id)) return true;
+    const lb = labelOf(el); return /تاریخ/.test(lb) && !/مدت/.test(lb);
+  };
+  const typing = (v, ins) => {
+    v = toEn(v).replace(/[‎‏\s.\-\\]/g, '/').replace(/[^0-9/]/g, '').replace(/\/{2,}/g, '/').replace(/^\//, '');
+    let p = v.split('/');
+    if(p.length === 1 && p[0].length > 4){ const d = p[0]; p = [d.slice(0, 4), d.slice(4, 6), d.slice(6, 8)]; }
+    p = p.slice(0, 3).map((x, i) => x.slice(0, i === 0 ? 4 : 2));
+    let tail = '';
+    if(ins){
+      if(p.length === 1 && p[0].length === 4) tail = '/';
+      else if(p.length === 2 && p[1].length === 1 && +p[1] > 1){ p[1] = '0' + p[1]; tail = '/'; }
+      else if(p.length === 2 && p[1].length === 2) tail = '/';
+      else if(p.length === 3 && p[2].length === 1 && +p[2] > 3) p[2] = '0' + p[2];
+    }
+    return p.join('/') + tail;
+  };
+  document.addEventListener('input', e => {
+    const el = e.target; if(e.isComposing || !isDate(el)) return;
+    const ins = !/^delete/.test(e.inputType || '') && el.selectionStart === el.value.length;
+    const nv = typing(el.value, ins);
+    if(nv !== el.value){ const atEnd = el.selectionStart === el.value.length; el.value = nv; if(atEnd){ try{ el.setSelectionRange(nv.length, nv.length); }catch(_){} } }
+  }, true);
+  document.addEventListener('change', e => {
+    const el = e.target; if(!isDate(el)) return;
+    const d = parseDate(el.value); if(d && el.value !== fmtD(d)) el.value = fmtD(d);
+  }, true);
+  /* دکمه «امروز» شناور بالای فیلد تاریخ */
+  let chip = null, cur = null;
+  const place = () => {
+    if(!chip || !cur) return;
+    if(!document.body.contains(cur)){ chip.hidden = true; cur = null; return; }
+    const r = cur.getBoundingClientRect();
+    chip.style.top = (r.top > 44 ? r.top - 34 : r.bottom + 4) + 'px';
+    chip.style.left = Math.max(4, r.left + 4) + 'px';
+  };
+  const mkChip = () => {
+    if(chip) return chip;
+    chip = document.createElement('button'); chip.type = 'button'; chip.className = 'dtchip'; chip.textContent = '📅 امروز'; chip.hidden = true;
+    const keep = e => e.preventDefault();
+    chip.addEventListener('mousedown', keep); chip.addEventListener('touchstart', keep, {passive:false});
+    chip.addEventListener('pointerdown', e => {
+      e.preventDefault(); if(!cur) return;
+      const el = cur; el.value = fmtD(todayJ());
+      el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true}));
+      try{ el.setSelectionRange(el.value.length, el.value.length); }catch(_){}
+      setTimeout(place, 60);
+    });
+    document.body.appendChild(chip); return chip;
+  };
+  /* فهرست پیشنهادی نام شرکت */
+  const coNames = () => {
+    const a = [];
+    try{ S.companies.forEach(c => c.name && a.push(c.name)); }catch(_){}
+    try{ O.visitors.forEach(v => v.company && a.push(v.company)); }catch(_){}
+    try{ CO.list.forEach(c => c.name && a.push(c.name)); }catch(_){}
+    return [...new Set(a.map(x => String(x).trim()).filter(Boolean))].sort((x, y) => x.localeCompare(y, 'fa'));
+  };
+  const coList = el => {
+    let dl = document.getElementById('dl_auto_co');
+    if(!dl){ dl = document.createElement('datalist'); dl.id = 'dl_auto_co'; document.body.appendChild(dl); }
+    dl.innerHTML = coNames().map(n => `<option value="${esc(n)}">`).join('');
+    el.setAttribute('list', 'dl_auto_co'); el.setAttribute('autocomplete', 'off');
+  };
+  document.addEventListener('focusin', e => {
+    const el = e.target;
+    if(el && el.tagName === 'INPUT' && !el.getAttribute('list') && /^\s*(نام )?شرکت\s*$/.test(labelOf(el))) coList(el);
+    if(isDate(el)){ cur = el; mkChip().hidden = false; place(); }
+  });
+  document.addEventListener('focusout', e => { if(chip && e.target === cur){ chip.hidden = true; cur = null; } });
+  window.addEventListener('scroll', place, true); window.addEventListener('resize', place);
+  /* قالب و راهنما روی فیلدهای تاریخ */
+  let pend = false;
+  const sweep = () => document.querySelectorAll('input').forEach(el => {
+    if(el.dataset.dtok || !isDate(el)) return;
+    el.dataset.dtok = '1'; el.placeholder = '۰۰۰۰/۰۰/۰۰'; el.setAttribute('inputmode', 'numeric'); el.setAttribute('autocomplete', 'off'); el.dir = 'ltr'; el.style.textAlign = 'right';
+  });
+  new MutationObserver(() => { if(pend) return; pend = true; requestAnimationFrame(() => { pend = false; sweep(); }); }).observe(document.body, {childList:true, subtree:true});
+  sweep();
+})();
 
 return {role:()=>role,punch:punchDo,punchSet:punchSet,punchView,perms,ownerView,clerkView,clerkLogin,bind,reset,boot,retry,refresh,sec:secGo,sub:subGo,newOrder:()=>openOrder(),afterLogin:async()=>{role=null;S.loaded=false;S.failed=null;await loadMe()}};
 })();
