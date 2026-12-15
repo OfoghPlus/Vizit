@@ -1839,7 +1839,9 @@ function decorate(){ // پرچم تکراری مانند اکسل
  const seen=new Set();const a=S.orders.slice().sort((x,y)=>(x.row_no||0)-(y.row_no||0));
  a.forEach(o=>{const k=[norm(o.company),norm(o.product),o.buy_date,o.ship_date,o.amount].join('|');o._dup=!!(o.company&&o.amount!=null&&seen.has(k));if(o.company&&o.amount!=null)seen.add(k);
   o._buy=keyStr(o.buy_date);o._ship=keyStr(o.ship_date);const sd=keyStr(setDateOf(o));o._set=(sd!=null&&sd!==o._ship&&SET_TYPES.includes(o.settle_type))?sd:null});
- S.cheques.forEach(c=>{c._key=keyStr(c.cheque_date)})}
+ const src=(S.chqAll&&S._ca===S.cheques)?S.chqAll:S.cheques;S.chqAll=src;
+ src.forEach(c=>{c._key=keyStr(c.cheque_date);c._kind=tagOf(c,'نوع')==='out'?'out':'in';c._st=tagOf(c,'وضعیت')||'pending';c._del=!!tagOf(c,'حذف')});
+ S.cheques=src.filter(c=>!c._del&&c._kind!=='out'&&c._st!=='bounced');S._ca=S.cheques}
 function report(from,to){
  const inR=k=>k!=null&&k>=from&&k<=to;const os=S.orders.filter(o=>!o._dup);
  const R={cash:0,chq:0,regCount:0,regSum:0,shipped:0,days:0,over:0};STATUSES.forEach(s=>{R[s]={n:0,sum:0}});
@@ -2036,54 +2038,80 @@ function openOrder(o){
   if(!isNew)rec.id=o.id;else{rec.created_by_name=me.name;rec.created_by=jwtSub()}g('f_save').disabled=true;
   try{const sv=await DB.save('ord_orders',rec);let rn='';try{await saveOret((sv&&sv.id)||o.id,retCtl.get())}catch(ex){rn=' (ثبت ضایعات/مرجوعی انجام نشد: '+err(ex)+')'}m.close();note((isNew?'سفارش ثبت شد ✓':'ذخیره شد ✓')+rn,rn?6000:undefined);await reload()}catch(x){note('خطا: '+err(x),5000);g('f_save').disabled=false}}}
 
-const OWN_RE=/\s*⟦صاحب:([^⟧]*)⟧/;
-const ownerOf=c=>{const m=OWN_RE.exec(c&&c.notes||'');return m?m[1].trim():''};
-const notesOf=c=>String(c&&c.notes||'').replace(OWN_RE,'').trim();
+const TAG_RE=/\s*⟦([^:⟧]+):([^⟧]*)⟧/g;
+const tagOf=(c,k)=>{let r='';String(c&&c.notes||'').replace(TAG_RE,(m,a,b)=>{if(a===k)r=b.trim();return m});return r};
+const ownerOf=c=>tagOf(c,'صاحب');
+const notesOf=c=>String(c&&c.notes||'').replace(TAG_RE,'').trim();
+const buildNotes=(txt,t)=>(String(txt||'').trim()+(t.ow?' ⟦صاحب:'+t.ow+'⟧':'')+(t.kind==='out'?' ⟦نوع:out⟧':'')+(t.st&&t.st!=='pending'?' ⟦وضعیت:'+t.st+'⟧':'')+(t.del?' ⟦حذف:1⟧':'')).trim()||null;
 let BANKS=['بانک ملی','بانک ملت','بانک صادرات','بانک سپه','بانک تجارت','بانک کشاورزی','بانک مسکن','بانک رفاه کارگران','بانک پاسارگاد','بانک پارسیان','بانک اقتصاد نوین','بانک سامان','بانک سینا','بانک شهر','بانک آینده','بانک دی','بانک کارآفرین','بانک سرمایه','بانک گردشگری','بانک صنعت و معدن','بانک توسعه صادرات','بانک توسعه تعاون','پست بانک','بانک قوامین','بانک ایران زمین','بانک انصار','بانک مهر ایران','بانک خاورمیانه','بانک تات','بانک ملل'];
-async function bankLoad(){try{const r=await sb('/rest/v1/ord_meta?key=eq.banks&select=*',{auth:true});const v=r&&r[0]&&r[0].value;if(Array.isArray(v)&&v.length)BANKS=v.map(String)}catch(e){}}
-async function bankSave(L){await sb('/rest/v1/ord_meta?on_conflict=key',{method:'POST',auth:true,body:{key:'banks',value:L},prefer:'resolution=merge-duplicates,return=minimal'});BANKS=L.slice()}
-const bankOpts=()=>[...new Set(BANKS.concat(S.cheques.map(c=>c.book).filter(Boolean)))].map(n=>`<option value="${esc(n)}">`).join('');
-const ownerOpts=()=>[...new Set(S.cheques.flatMap(c=>[ownerOf(c),c.payee]).filter(Boolean))].map(n=>`<option value="${esc(n)}">`).join('');
-const CHQ_F=[['from_date','تاریخ ثبت چک'],['days','مدت چک (روز)'],['cheque_date','تاریخ تسویه چک'],['payee','نام چک ثبتی'],['company','شرکت'],['national_id','کد ملی'],['amount','مبلغ'],['code1','شماره سری چک'],['code2','شماره سریال چک'],['serial','شماره صیاد چک'],['book','بانک'],['notes','توضیحات']];
-function chqFields(c,isNew){const sp={days:'inputmode="numeric"',company:'list="dl_kc" autocomplete="off"',book:'list="dl_bank" autocomplete="off"'};
- return CHQ_F.map(f=>{const k=f[0];let h;
-  if(k==='notes')h=`<div class="fld"><label>${f[1]}</label><textarea id="k_notes">${esc(notesOf(c))}</textarea></div>`;
-  else if(k==='amount')h=moneyIn('k_amount',f[1]+' (ریال)',c.amount);
-  else h=input('k_'+k,f[1],c[k]!=null?c[k]:(isNew&&k==='from_date'?fmtD(todayJ()):''),sp[k]||'');
-  if(k==='payee')h+=input('k_owner','نام صاحب چک',ownerOf(c),'list="dl_owner" autocomplete="off"');
-  return h}).join('')}
-function chqFiltered(){const q=norm(S.cq),f=parseDate(S.cf),t=parseDate(S.ct);
- return S.cheques.filter(c=>{if(q&&!norm([c.payee,ownerOf(c),c.company,c.national_id,c.serial,c.book,notesOf(c),c.code1,c.code2,c.cheque_date,c.from_date].join(' ')).includes(q))return false;
-  if(S.cb&&!norm(c.book).includes(norm(S.cb)))return false;if(S.co&&!norm(ownerOf(c)+' '+(c.payee||'')).includes(norm(S.co)))return false;if(S.cc&&!norm(c.company).includes(norm(S.cc)))return false;if(S.cs&&!norm([c.serial,c.code1,c.code2].join(' ')).includes(norm(S.cs)))return false;
-  if(f&&(c._key==null||c._key<keyOf(f)))return false;if(t&&(c._key==null||c._key>keyOf(t)))return false;return true}).sort((x,y)=>(y.row_no||0)-(x.row_no||0))}
-function chqList(){const a=chqFiltered();const sum=a.reduce((s,c)=>s+(c.amount||0),0);
- return `<div class="hint" style="margin-bottom:6px">${fa(a.length)} چک · جمع مبلغ: <b>${fa(sum)}</b></div><div class="grid">${a.slice(0,S.climit||60).map(c=>`<div class="ord" data-id="${esc(c.id)}"><h3><span class="tag">${faTxt(c.row_no||'')}</span>${esc(c.payee||'—')} <span class="muted" style="font-weight:400">${esc(c.company||'')}</span></h3>
- <div class="meta">تسویه: ${showD(c.cheque_date)}${c._key==null&&c.cheque_date?' <span class="tag warn">تاریخ نامعتبر</span>':''} · مدت: ${fa(c.days)} روز · ثبت: ${showD(c.from_date)}<br><span class="amt">${fa(c.amount)}</span> ${c.book?'· '+esc(c.book):''}${ownerOf(c)?' · صاحب: '+esc(ownerOf(c)):''}${c.serial?'<br>صیاد: '+esc(c.serial):''}${c.code1?' · سری: '+esc(c.code1):''}${c.code2?' · سریال: '+esc(c.code2):''}${notesOf(c)?'<br>📝 '+esc(notesOf(c)):''}</div>
- <div class="row" style="margin-top:7px"><button class="btn sm" data-a="edit">ویرایش</button><button class="btn red sm" data-a="del">حذف</button></div></div>`).join('')||'<div class="muted">چکی پیدا نشد</div>'}</div>${a.length>(S.climit||60)?`<div style="text-align:center;margin-top:10px"><button class="btn sec" id="cmore">نمایش بیشتر</button></div>`:''}`}
-function viewCheques(){return `<div class="card"><div class="row"><div class="fld" style="flex:2"><input id="kq" placeholder="جستجو: نام، شرکت، سریال…" value="${esc(S.cq)}"></div><button class="btn" id="kadd">＋ چک جدید</button><button class="btn sec" id="kx">خروجی CSV</button></div>
- <div class="row"><div class="fld"><label>از تاریخ تسویه چک</label><input id="kf" value="${esc(S.cf)}" inputmode="numeric"></div><div class="fld"><label>تا تاریخ تسویه چک</label><input id="kt" value="${esc(S.ct)}" inputmode="numeric"></div></div></div><div id="klist">${chqList()}</div>`}
-function bindKList(){const l=$('#klist');l.innerHTML=chqList();const mb=$('#cmore');if(mb)mb.onclick=()=>{S.climit=(S.climit||60)+60;bindKList()};
- $$('.ord',l).forEach(el=>{const c=S.cheques.find(x=>String(x.id)===el.dataset.id);$$('button',el).forEach(b=>b.onclick=()=>{
-  if(b.dataset.a==='edit')openCheque(c);else if(confirm('این چک حذف شود؟'))DB.del('ord_cheques',c.id).then(()=>{note('حذف شد');reload()}).catch(e=>note(err(e),4000))})})}
-function bindChq(){let t;$('#kq').oninput=e=>{S.cq=e.target.value;clearTimeout(t);t=setTimeout(()=>{S.climit=60;bindKList()},200)};
- $('#kf').onchange=e=>{S.cf=e.target.value;bindKList()};$('#kt').onchange=e=>{S.ct=e.target.value;bindKList()};
- $('#kadd').onclick=()=>openCheque();$('#kx').onclick=()=>download('cheques.csv',csv(chqFiltered(),[['row_no','ردیف']].concat(CHQ_F)));bindKList()}
-function openCheque(c){const isNew=!c;c=c||{};
- const m=modal(`<h2>${isNew?'چک جدید':'ویرایش چک'}</h2><form id="kf2" autocomplete="off">${chqFields(c,isNew)}<datalist id="dl_kc">${[...new Set(S.companies.map(x=>x.name).filter(Boolean))].map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
- <datalist id="dl_bank">${bankOpts()}</datalist><datalist id="dl_owner">${ownerOpts()}</datalist>
- <div class="hint" id="kh"></div><div class="row" style="margin-top:12px"><button class="btn" id="k_save">ذخیره</button><button type="button" class="btn sec" id="k_cancel">انصراف</button></div></form>`);
- const dh=()=>{const d=parseDate($('#k_cheque_date',m).value);$('#kh',m).textContent=d?weekday(d)+' '+faTxt(fmtD(d)):($('#k_cheque_date',m).value?'⚠ تاریخ نامعتبر':'')};const gk=id=>$('#'+id,m);
- const fromDays=()=>{const a=parseDate(gk('k_from_date').value),n=parseInt(toEn(gk('k_days').value),10);if(a&&!isNaN(n))gk('k_cheque_date').value=fmtD(d2j(j2d(a.y,a.m,a.d)+n))};
- const fromDate=()=>{const a=parseDate(gk('k_from_date').value),b=parseDate(gk('k_cheque_date').value);if(a&&b)gk('k_days').value=j2d(b.y,b.m,b.d)-j2d(a.y,a.m,a.d)};
+let OWNERS=['محمد ابراهیمی','مجید ابراهیمی','فاطمه عسگری'];
+async function bankLoad(){try{const r=await sb('/rest/v1/ord_meta?key=in.(banks,chq_owners)&select=*',{auth:true})||[];r.forEach(x=>{if(Array.isArray(x.value)&&x.value.length){if(x.key==='banks')BANKS=x.value.map(String);else OWNERS=x.value.map(String)}})}catch(e){}}
+const metaSave=async(key,L)=>{await sb('/rest/v1/ord_meta?on_conflict=key',{method:'POST',auth:true,body:{key,value:L},prefer:'resolution=merge-duplicates,return=minimal'})};
+const bankSave=async L=>{await metaSave('banks',L);BANKS=L.slice()};
+const ownerSave=async L=>{await metaSave('chq_owners',L);OWNERS=L.slice()};
+const CF_ST={pending:'در انتظار',cleared:'وصول/پاس شد',bounced:'برگشتی'};
+const chqPlain=c=>({id:c.id,kind:c._kind||'in',from:c.from_date||'',days:c.days,d:c.cheque_date||'',pe:c.payee||'',n:c.company||'',nid:c.national_id||'',a:c.amount,sr:c.code1||'',no:c.code2||'',sy:c.serial||'',bank:c.book||'',ow:ownerOf(c),st:c._st||'pending',note:notesOf(c),del:!!c._del});
+const chqAllP=()=>(S.chqAll||S.cheques||[]).filter(c=>!c._del).map(chqPlain).concat(MF.d.chq.filter(x=>!x.del));
+const optsOf=a=>[...new Set(a.filter(Boolean))].map(n=>`<option value="${esc(n)}">`).join('');
+const bankOpts=()=>optsOf(BANKS.concat(chqAllP().map(x=>x.bank)));
+const ownerOpts=()=>optsOf(OWNERS);
+const ownerFOpts=()=>optsOf(OWNERS.concat(chqAllP().map(x=>x.ow)));
+const compOpts=()=>optsOf(chqAllP().map(x=>x.n).concat(S.companies.map(c=>c.name)));
+const peOpts=()=>optsOf(chqAllP().map(x=>x.pe).concat(chqAllP().map(x=>x.n),S.companies.map(c=>c.name),OWNERS));
+const cfLists=()=>`<datalist id="dl_cf_b">${bankOpts()}</datalist><datalist id="dl_cf_o">${ownerOpts()}</datalist><datalist id="dl_cf_pe">${peOpts()}</datalist><datalist id="dl_cf_n">${compOpts()}</datalist>`;
+const fLists=()=>`<datalist id="dl_f_b">${bankOpts()}</datalist><datalist id="dl_f_o">${ownerFOpts()}</datalist><datalist id="dl_f_c">${compOpts()}</datalist>`;
+const refreshLists=()=>{[['dl_f_b',bankOpts],['dl_f_o',ownerFOpts],['dl_f_c',compOpts]].forEach(([i,f])=>{const e=document.getElementById(i);if(e)e.innerHTML=f()})};
+function listManage(title,hint,get,save,after){const m=modal(`<h2>${title}</h2><p class="muted">${hint}</p><textarea id="lm_t" rows="12" style="width:100%">${esc(get().join('\n'))}</textarea><div class="row" style="margin-top:10px"><button class="btn" id="lm_s">ذخیره</button><button type="button" class="btn sec" id="lm_c">انصراف</button></div>`);
+ $('#lm_c',m).onclick=()=>m.close();$('#lm_s',m).onclick=async()=>{const L=[...new Set($('#lm_t',m).value.split('\n').map(x=>x.trim()).filter(Boolean))];if(!L.length)return note('حداقل یک مورد لازم است');try{await save(L);m.close();note('ذخیره شد ✓');refreshLists();if(after)after()}catch(e){note('خطا: '+err(e),5000)}}}
+const bankEdit=after=>listManage('🏦 فهرست بانک‌ها','هر بانک در یک خط. در ثبت و فیلتر چک پیشنهاد می‌شود.',()=>BANKS,bankSave,after);
+const ownerEdit=after=>listManage('👤 فهرست صاحبان چک','هر نام در یک خط. در ثبت و فیلتر چک پیشنهاد می‌شود.',()=>OWNERS,ownerSave,after);
+/* ---- فرم مشترک چک (مالی اصلی و مالی محمد کاملاً یکسان) ---- */
+function cfHtml(v){const nv=k=>v[k]!=null&&v[k]!==''?v[k]:'';
+ return `<div class="row"><div class="fld"><label>نوع</label><select id="cf_kind"><option value="in" ${v.kind!=='out'?'selected':''}>دریافتی</option><option value="out" ${v.kind==='out'?'selected':''}>پرداختی</option></select></div>${moneyIn('cf_a','مبلغ (ریال)',v.a||'')}</div>
+ <div class="row">${input('cf_from','تاریخ ثبت چک',nv('from'),'inputmode="numeric"')}${input('cf_days','مدت چک (روز)',nv('days'),'inputmode="numeric"')}${input('cf_d','تاریخ تسویه چک',nv('d'),'inputmode="numeric"')}</div><div class="hint" id="cf_h"></div>
+ <div class="row">${input('cf_pe','چک به نام',nv('pe'),'list="dl_cf_pe" autocomplete="off" placeholder="شخص یا شرکتی که چک به اسمش ثبت شده"')}${input('cf_n','شرکت / طرف حساب',nv('n'),'list="dl_cf_n" autocomplete="off"')}</div>
+ <div class="row">${input('cf_nid','کد ملی',nv('nid'),'inputmode="numeric"')}${input('cf_sr','شماره سری چک',nv('sr'))}</div>
+ <div class="row">${input('cf_no','شماره سریال چک',nv('no'))}${input('cf_sy','شماره صیاد چک',nv('sy'),'inputmode="numeric"')}</div>
+ <div class="row">${input('cf_bank','بانک',nv('bank'),'list="dl_cf_b" autocomplete="off"')}${input('cf_ow','نام صاحب چک',nv('ow'),'list="dl_cf_o" autocomplete="off"')}</div>
+ <div class="row"><div class="fld"><label>وضعیت</label><select id="cf_st">${Object.entries(CF_ST).map(([k,x])=>`<option value="${k}" ${v.st===k?'selected':''}>${x}</option>`).join('')}</select></div></div>
+ <div class="fld"><label>توضیحات</label><textarea id="cf_note">${esc(v.note||'')}</textarea></div>${cfLists()}`}
+function cfBind(m,selfId){const gk=id=>$('#'+id,m);
+ const dh=()=>{const d=parseDate(gk('cf_d').value);gk('cf_h').textContent=d?weekday(d)+' '+faTxt(fmtD(d)):(gk('cf_d').value?'⚠ تاریخ نامعتبر':'')};
+ const fromDays=()=>{const a=parseDate(gk('cf_from').value),n=parseInt(toEn(gk('cf_days').value),10);if(a&&!isNaN(n))gk('cf_d').value=fmtD(d2j(j2d(a.y,a.m,a.d)+n))};
+ const fromDate=()=>{const a=parseDate(gk('cf_from').value),b=parseDate(gk('cf_d').value);if(a&&b)gk('cf_days').value=j2d(b.y,b.m,b.d)-j2d(a.y,a.m,a.d)};
  const on=(id,fn)=>['input','change'].forEach(ev=>gk(id).addEventListener(ev,()=>{fn();dh()}));
- on('k_days',fromDays);on('k_cheque_date',fromDate);on('k_from_date',()=>gk('k_days').value.trim()?fromDays():fromDate());dh();
- bankLoad().then(()=>{const d=$('#dl_bank',m);if(d)d.innerHTML=bankOpts()});
- $('#k_cancel',m).onclick=()=>m.close();
+ on('cf_days',fromDays);on('cf_d',fromDate);on('cf_from',()=>gk('cf_days').value.trim()?fromDays():fromDate());dh();
+ bankLoad().then(()=>{[['dl_cf_b',bankOpts],['dl_cf_o',ownerOpts],['dl_cf_pe',peOpts]].forEach(([i,f])=>{const e=$('#'+i,m);if(e)e.innerHTML=f()})});
+ gk('cf_n').addEventListener('change',()=>{const nm=norm(gk('cf_n').value);if(!nm)return;const L=chqAllP().filter(x=>x.id!==selfId&&norm(x.n)===nm),last=L[L.length-1];if(!last)return;[['cf_nid','nid'],['cf_ow','ow'],['cf_bank','bank'],['cf_pe','pe']].forEach(([i,k])=>{if(!gk(i).value.trim()&&last[k])gk(i).value=last[k]})})}
+function cfRead(m){const gk=id=>$('#'+id,m),dd=parseDate(gk('cf_d').value),ff=parseDate(gk('cf_from').value);
+ if(gk('cf_d').value.trim()&&!dd)return{err:'تاریخ تسویه نامعتبر است'};if(gk('cf_from').value.trim()&&!ff)return{err:'تاریخ ثبت نامعتبر است'};
+ return{kind:gk('cf_kind').value,from:ff?fmtD(ff):'',d:dd?fmtD(dd):'',days:gk('cf_days').value.trim()?toNum(gk('cf_days').value):null,a:gk('cf_a').value.trim()?toNum(gk('cf_a').value):null,pe:gk('cf_pe').value.trim(),n:gk('cf_n').value.trim(),nid:toEn(gk('cf_nid').value).trim(),sr:gk('cf_sr').value.trim(),no:gk('cf_no').value.trim(),sy:toEn(gk('cf_sy').value).replace(/\D/g,''),bank:gk('cf_bank').value.trim(),ow:gk('cf_ow').value.trim(),st:gk('cf_st').value,note:gk('cf_note').value.trim()}}
+function cfCheck(r,selfId){
+ if(r.sy){if(r.sy.length!==16&&!confirm('شماره صیاد معمولاً ۱۶ رقم است ('+fa(r.sy.length)+' رقم وارد شده). با همین ذخیره شود؟'))return false;
+  if(chqAllP().some(x=>x.id!==selfId&&String(x.sy||'').replace(/\D/g,'')===r.sy)&&!confirm('⚠ این شماره صیاد قبلاً برای چک دیگری ثبت شده است. باز هم ذخیره شود؟'))return false}
+ if(r.ow&&!OWNERS.includes(r.ow))ownerSave(OWNERS.concat([r.ow])).catch(()=>{});if(r.bank&&!BANKS.includes(r.bank))bankSave(BANKS.concat([r.bank])).catch(()=>{});return true}
+function cfOwnerSum(L){const m=new Map();L.forEach(x=>{const k=x.ow||'— بدون صاحب —';const r=m.get(k)||{n:0,sum:0,pend:0};r.n++;r.sum+=x.a||0;if(x.st==='pending')r.pend+=x.a||0;m.set(k,r)});
+ const rows=[...m.entries()].sort((a,b)=>b[1].sum-a[1].sum);
+ const md=modal(`<h2>📊 به تفکیک صاحب چک</h2><p class="muted">بر اساس چک‌هایی که الان در فهرست (با فیلترها) هستند.</p><div class="scroll"><table style="min-width:0"><tr><th>صاحب چک</th><th>تعداد</th><th>جمع مبلغ</th><th>در انتظار وصول</th></tr>${rows.map(([k,r])=>`<tr><td style="text-align:right">${esc(k)}</td><td>${fa(r.n)}</td><td>${fa(r.sum)}</td><td>${fa(r.pend)}</td></tr>`).join('')||'<tr><td colspan="4" class="muted">موردی نیست</td></tr>'}</table></div><div class="row" style="margin-top:10px"><button class="btn sec" id="os_c">بستن</button></div>`);
+ $('#os_c',md).onclick=()=>md.close()}
+function cfDueBanner(L){const t=todayJ(),tk=j2d(t.y,t.m,t.d);const due=L.filter(x=>{if(x.st!=='pending'||x.del)return false;const p=parseDate(x.d);return p&&j2d(p.y,p.m,p.d)-tk<=3});if(!due.length)return '';
+ const s=k=>due.filter(x=>(x.kind==='out')===(k==='out')).reduce((a,x)=>a+(x.a||0),0);
+ return `<div class="card" style="border-color:var(--bad)"><b style="color:var(--bad)">⚠ ${fa(due.length)} چک در انتظار تا ۳ روز آینده سررسید دارد یا گذشته است</b><div class="hint">دریافتی: ${fa(s('in'))} · پرداختی: ${fa(s('out'))} ریال</div></div>`}
+const chqPlainRows=P=>[['تاریخ ثبت چک','مدت چک (روز)','تاریخ تسویه چک','چک به نام','شرکت / طرف حساب','کد ملی','مبلغ','شماره سری چک','شماره سریال چک','شماره صیاد چک','بانک','نام صاحب چک','نوع','وضعیت','توضیحات']].concat(P.map(x=>[x.from,x.days==null?'':x.days,x.d,x.pe,x.n,x.nid,x.a,x.sr,x.no,x.sy,x.bank,x.ow,x.kind==='out'?'پرداختی':'دریافتی',CF_ST[x.st]||'',x.note]));
+const CHQ_F=[['from_date','تاریخ ثبت چک'],['days','مدت چک (روز)'],['cheque_date','تاریخ تسویه چک'],['payee','چک به نام'],['company','شرکت'],['national_id','کد ملی'],['amount','مبلغ'],['code1','شماره سری چک'],['code2','شماره سریال چک'],['serial','شماره صیاد چک'],['book','بانک'],['notes','توضیحات']];
+function chqFiltered(){const q=norm(S.cq),f=parseDate(S.cf),t=parseDate(S.ct);
+ return (S.chqAll||S.cheques).filter(c=>{if(c._del)return false;if(S.ck&&c._kind!==S.ck)return false;if(S.cst&&c._st!==S.cst)return false;
+  if(q&&!norm([c.payee,ownerOf(c),c.company,c.national_id,c.serial,c.book,notesOf(c),c.code1,c.code2,c.cheque_date,c.from_date].join(' ')).includes(q))return false;
+  if(S.cb&&!norm(c.book).includes(norm(S.cb)))return false;if(S.co&&!norm(ownerOf(c)).includes(norm(S.co)))return false;if(S.cc&&!norm((c.company||'')+' '+(c.payee||'')).includes(norm(S.cc)))return false;if(S.cs&&!norm([c.serial,c.code1,c.code2].join(' ')).includes(norm(S.cs)))return false;
+  if(f&&(c._key==null||c._key<keyOf(f)))return false;if(t&&(c._key==null||c._key>keyOf(t)))return false;return true}).sort((x,y)=>(y.row_no||0)-(x.row_no||0))}
+function openCheque(c){const isNew=!c;const v=isNew?{kind:'in',from:fmtD(todayJ()),days:'',d:'',pe:'',n:'',nid:'',a:'',sr:'',no:'',sy:'',bank:'',ow:'',st:'pending',note:''}:chqPlain(c);
+ const m=modal(`<h2>${isNew?'چک جدید':'ویرایش چک'}</h2><form id="kf2" autocomplete="off">${cfHtml(v)}<div class="row" style="margin-top:12px"><button class="btn" id="k_save">ذخیره</button><button type="button" class="btn sec" id="k_cancel">انصراف</button></div></form>`);
+ cfBind(m,v.id);$('#k_cancel',m).onclick=()=>m.close();
  m.addEventListener('keydown',e=>{if(e.key==='Escape')m.close();if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();const els=$$('input,textarea',m);const i=els.indexOf(e.target);if(i===els.length-1)$('#k_save',m).click();else els[i+1].focus()}});
- setTimeout(()=>$('#k_cheque_date',m).focus(),50);
- $('#kf2',m).onsubmit=async e=>{e.preventDefault();const rec={};CHQ_F.forEach(f=>{let v=$('#k_'+f[0],m).value.trim();rec[f[0]]=v||null});
-  rec.amount=toNum(rec.amount);rec.days=toNum(rec.days);{const ow=$('#k_owner',m).value.trim();rec.notes=((rec.notes||'')+(ow?' ⟦صاحب:'+ow+'⟧':'')).trim()||null;if(rec.book&&!BANKS.includes(rec.book)){bankSave(BANKS.concat([rec.book])).catch(()=>{})}}if(rec.cheque_date){const d=parseDate(rec.cheque_date);if(d)rec.cheque_date=fmtD(d)}if(rec.from_date){const d2=parseDate(rec.from_date);if(d2)rec.from_date=fmtD(d2)}
-  if(rec.amount==null)return note('مبلغ را وارد کنید');if(!isNew)rec.id=c.id;else rec.row_no=S.cheques.reduce((m,x)=>Math.max(m,x.row_no||0),0)+1;
+ setTimeout(()=>$('#cf_from',m).focus(),50);
+ $('#kf2',m).onsubmit=async e=>{e.preventDefault();const r=cfRead(m);if(r.err)return note(r.err);if(r.a==null)return note('مبلغ را وارد کنید');if(!cfCheck(r,v.id))return;
+  const rec={from_date:r.from||null,cheque_date:r.d||null,days:r.days,payee:r.pe||null,company:r.n||null,national_id:r.nid||null,amount:r.a,code1:r.sr||null,code2:r.no||null,serial:r.sy||null,book:r.bank||null,notes:buildNotes(r.note,{ow:r.ow,kind:r.kind,st:r.st})};
+  if(!isNew)rec.id=c.id;else rec.row_no=(S.chqAll||S.cheques).reduce((mx,x)=>Math.max(mx,x.row_no||0),0)+1;
   try{await DB.save('ord_cheques',rec);m.close();note('ذخیره شد ✓');await reload()}catch(x){note('خطا: '+err(x),5000)}}}
 
 function viewAcct(){return `<div class="card"><h2>حساب من</h2><p>${esc(me.name)} — مسئول سفارش</p>
@@ -2309,8 +2337,8 @@ function viewTools(){return `<div class="card"><h2>خروجی و پشتیبان 
  <div class="fld"><label>انتخاب فایل اکسل</label><input type="file" id="impFile" accept=".xlsx,.xlsm,.csv,.tsv,.txt"></div></div>
  <div id="impMap">${importMapHtml()}</div></div>`}
 function bindTools(){
- $('#m_xo').onclick=()=>exportOrders(S.orders);$('#m_xc').onclick=()=>download('companies.csv',csv(S.companies,COMP_F));$('#m_xk').onclick=()=>download('cheques.csv',csv(S.cheques,[['row_no','ردیف']].concat(CHQ_F)));
- $('#m_bk').onclick=()=>download('backup-'+fmtD(todayJ()).replace(/\//g,'-')+'.json',JSON.stringify({unit:'rial',ord_orders:S.orders,ord_companies:S.companies,ord_cheques:S.cheques}),'application/json');
+ $('#m_xo').onclick=()=>exportOrders(S.orders);$('#m_xc').onclick=()=>download('companies.csv',csv(S.companies,COMP_F));$('#m_xk').onclick=()=>download('cheques.csv',csv(S.chqAll||S.cheques,[['row_no','ردیف']].concat(CHQ_F)));
+ $('#m_bk').onclick=()=>download('backup-'+fmtD(todayJ()).replace(/\//g,'-')+'.json',JSON.stringify({unit:'rial',ord_orders:S.orders,ord_companies:S.companies,ord_cheques:S.chqAll||S.cheques}),'application/json');
  $('#m_rs').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(j.unit!=='rial'&&Array.isArray(j.ord_orders))j.ord_orders.forEach(o=>{if(o.amount!=null)o.amount=o.amount*10});if(!confirm('داده‌های فعلی حذف و با فایل پشتیبان جایگزین شود؟'))return;
   for(const t of DATA_TABLES){if(!Array.isArray(j[t]))continue;await DB.clear(t);await DB.bulk(t,j[t].map(x=>{x=Object.assign({},x);delete x.id;return x}))}note('بازیابی شد ✓');reload()}catch(x){note('فایل نامعتبر: '+err(x))}};
  const it=$('#impTable'),fi=$('#impFile');
@@ -2332,7 +2360,7 @@ function bindTools(){
   const canExactDedup=schemaKeys.every(k=>mapped.includes(k))&&(table==='ord_companies'?['name','phone','brand'].every(k=>mapped.includes(k)):mapped.includes('row_no'));
   let skipped=0;
   if(canExactDedup){
-   const current=table==='ord_companies'?S.companies:table==='ord_orders'?S.orders:S.cheques;
+   const current=table==='ord_companies'?S.companies:table==='ord_orders'?S.orders:(S.chqAll||S.cheques);
    const signature=o=>schemaKeys.map(k=>norm(o[k])).join('¦');
    const seen=new Set(current.map(signature));
    rows=rows.filter(o=>{const k=signature(o);if(seen.has(k)){skipped++;return false}seen.add(k);return true});
@@ -3099,26 +3127,38 @@ function bindList(){
   else (canEdit(o)?DB.save('ord_orders',{id:o.id,status:b.dataset.s}):sb('/rest/v1/rpc/ord_set_status',{method:'POST',auth:true,body:{p_id:String(o.id),p_status:b.dataset.s}})).then(()=>{note('وضعیت: '+b.dataset.s);reload()}).catch(e=>note(err(e)))})})}
 
 /* --- چک‌ها: فیلتر سریع و رنگ سررسید --- */
-function chqTone(c){if(c._key==null)return '';const t=todayJ(),d=keyToObj(c._key);const diff=j2d(d.y,d.m,d.d)-j2d(t.y,t.m,t.d);return diff<0?'bad':diff<=10?'orange':diff<=20?'unk':''}
-function chqList(){const a=chqFiltered();const sum=a.reduce((s,c)=>s+(c.amount||0),0);
- return `<div class="hint" style="margin-bottom:6px">${fa(a.length)} چک · جمع مبلغ: <b>${fa(sum)}</b> ریال · <span style="color:var(--bad)">■</span> سررسید گذشته &nbsp; <span style="color:#fd7e14">■</span> تا ۱۰ روز آینده &nbsp; <span style="color:#d9b800">■</span> تا ۲۰ روز آینده</div><div class="grid">${a.slice(0,S.climit||60).map(c=>`<div class="ord ${chqTone(c)}" data-id="${esc(c.id)}"><h3><span class="tag">${faTxt(c.row_no||'')}</span>${esc(c.payee||'—')} <span class="muted" style="font-weight:400">${esc(c.company||'')}</span></h3>
- <div class="meta">تسویه: ${showD(c.cheque_date)}${c._key==null&&c.cheque_date?' <span class="tag warn">تاریخ نامعتبر</span>':''} · مدت: ${fa(c.days)} روز · ثبت: ${showD(c.from_date)}<br><span class="amt">${fa(c.amount)}</span> ریال ${c.book?'· '+esc(c.book):''}${ownerOf(c)?' · صاحب: '+esc(ownerOf(c)):''}${c.serial?'<br>صیاد: '+esc(c.serial):''}${c.code1?' · سری: '+esc(c.code1):''}${c.code2?' · سریال: '+esc(c.code2):''}${notesOf(c)?'<br>📝 '+esc(notesOf(c)):''}</div>
- <div class="row" style="margin-top:7px"><button class="btn sm" data-a="edit">ویرایش</button><button class="btn red sm" data-a="del">حذف</button></div></div>`).join('')||'<div class="muted">چکی پیدا نشد</div>'}</div>${a.length>(S.climit||60)?`<div style="text-align:center;margin-top:10px"><button class="btn sec" id="cmore">نمایش بیشتر</button></div>`:''}`}
-function viewCheques(){return `<div class="card"><div class="row"><div class="fld" style="flex:2"><input id="kq" placeholder="جستجو: صاحب، بانک، شرکت، تاریخ، صیاد، سریال…" value="${esc(S.cq)}"></div><button class="btn" id="kadd">＋ چک جدید</button><button class="btn sec" id="kx">خروجی CSV</button><button class="btn sec" id="kbank">🏦 بانک‌ها</button></div>
+function chqTone(c){if(c._key==null||c._st!=='pending')return '';const t=todayJ(),d=keyToObj(c._key);const diff=j2d(d.y,d.m,d.d)-j2d(t.y,t.m,t.d);return diff<0?'bad':diff<=10?'orange':diff<=20?'unk':''}
+function chqList(){const a=chqFiltered();const sIn=a.filter(c=>c._kind!=='out').reduce((s,c)=>s+(c.amount||0),0),sOut=a.filter(c=>c._kind==='out').reduce((s,c)=>s+(c.amount||0),0);
+ return `<div class="hint" style="margin-bottom:6px">${fa(a.length)} چک · دریافتی: <b>${fa(sIn)}</b>${sOut?' · پرداختی: <b>'+fa(sOut)+'</b>':''} ریال · <span style="color:var(--bad)">■</span> سررسید گذشته &nbsp; <span style="color:#fd7e14">■</span> تا ۱۰ روز آینده &nbsp; <span style="color:#d9b800">■</span> تا ۲۰ روز آینده</div><div class="grid">${a.slice(0,S.climit||60).map(c=>`<div class="ord ${chqTone(c)}" data-id="${esc(c.id)}"><h3><span class="tag">${faTxt(c.row_no||'')}</span>${esc(c.payee||'—')} <span class="muted" style="font-weight:400">${esc(c.company||'')}</span>${c._kind==='out'?' <span class="tag">پرداختی</span>':''}${c._st!=='pending'?' <span class="tag">'+esc(CF_ST[c._st]||'')+'</span>':''}</h3>
+ <div class="meta">تسویه: ${showD(c.cheque_date)}${c._key==null&&c.cheque_date?' <span class="tag warn">تاریخ نامعتبر</span>':''} · مدت: ${fa(c.days)} روز · ثبت: ${showD(c.from_date)}<br><span class="amt">${fa(c.amount)}</span> ریال${c.book?' · '+esc(c.book):''}${ownerOf(c)?' · صاحب: '+esc(ownerOf(c)):''}${c.serial?'<br>صیاد: '+esc(c.serial):''}${c.code1?' · سری: '+esc(c.code1):''}${c.code2?' · سریال: '+esc(c.code2):''}${notesOf(c)?'<br>📝 '+esc(notesOf(c)):''}</div>
+ <div class="row" style="margin-top:7px">${c._st==='pending'?'<button class="btn sm" data-a="ok">وصول شد</button>':''}<button class="btn sec sm" data-a="edit">ویرایش</button><button class="btn red sm" data-a="del">حذف</button></div></div>`).join('')||'<div class="muted">چکی پیدا نشد</div>'}</div>${a.length>(S.climit||60)?`<div style="text-align:center;margin-top:10px"><button class="btn sec" id="cmore">نمایش بیشتر</button></div>`:''}`}
+function viewCheques(){return `${cfDueBanner(chqAllP())}<div class="card"><div class="row"><div class="fld" style="flex:2"><input id="kq" placeholder="جستجو: صاحب، بانک، شرکت، تاریخ، صیاد، سریال…" value="${esc(S.cq)}"></div><button class="btn" id="kadd">＋ چک جدید</button></div>
+ <div class="row"><button class="btn sec sm" id="kx">⬇ خروجی اکسل</button><button class="btn sec sm" id="kbank">🏦 بانک‌ها</button><button class="btn sec sm" id="kown">👤 صاحبان چک</button><button class="btn sec sm" id="ksum">📊 به تفکیک صاحب</button><button class="btn sec sm" id="ktrash">🗑 حذف‌شده‌ها</button></div>
  ${presetBar('k')}<div class="chips"><button class="chip" id="kClear">✕ پاک کردن فیلترها</button></div>
  <div class="row"><div class="fld"><label>از تاریخ تسویه چک</label><input id="kf" value="${esc(S.cf)}" inputmode="numeric"></div><div class="fld"><label>تا تاریخ تسویه چک</label><input id="kt" value="${esc(S.ct)}" inputmode="numeric"></div></div>
- <div class="row"><div class="fld"><label>بانک</label><input id="kb" list="dl_bank_f" autocomplete="off" value="${esc(S.cb||'')}"></div><div class="fld"><label>نام صاحب چک</label><input id="ko" list="dl_owner_f" autocomplete="off" value="${esc(S.co||'')}"></div></div>
- <div class="row"><div class="fld"><label>شرکت</label><input id="kc" list="dl_comp_f" autocomplete="off" value="${esc(S.cc||'')}"></div><div class="fld"><label>شماره صیاد / سریال / سری</label><input id="ks" inputmode="numeric" value="${esc(S.cs||'')}"></div></div>
- <datalist id="dl_bank_f">${bankOpts()}</datalist><datalist id="dl_owner_f">${ownerOpts()}</datalist><datalist id="dl_comp_f">${[...new Set(S.cheques.map(c=>c.company).concat(S.companies.map(x=>x.name)).filter(Boolean))].map(n=>`<option value="${esc(n)}">`).join('')}</datalist></div><div id="klist">${chqList()}</div>`}
+ <div class="row"><div class="fld"><label>نوع</label><select id="kkind"><option value="">همه</option><option value="in" ${S.ck==='in'?'selected':''}>دریافتی</option><option value="out" ${S.ck==='out'?'selected':''}>پرداختی</option></select></div><div class="fld"><label>وضعیت</label><select id="kstat"><option value="">همه</option>${Object.entries(CF_ST).map(([k,x])=>`<option value="${k}" ${S.cst===k?'selected':''}>${x}</option>`).join('')}</select></div></div>
+ <div class="row"><div class="fld"><label>بانک</label><input id="kb" list="dl_f_b" autocomplete="off" value="${esc(S.cb||'')}"></div><div class="fld"><label>نام صاحب چک</label><input id="ko" list="dl_f_o" autocomplete="off" value="${esc(S.co||'')}"></div></div>
+ <div class="row"><div class="fld"><label>چک به نام / شرکت</label><input id="kc" list="dl_f_c" autocomplete="off" value="${esc(S.cc||'')}"></div><div class="fld"><label>شماره صیاد / سریال / سری</label><input id="ks" inputmode="numeric" value="${esc(S.cs||'')}"></div></div>
+ ${fLists()}</div><div id="klist">${chqList()}</div>`}
+function chqTrash(){const L=(S.chqAll||[]).filter(c=>c._del);
+ const m=modal(`<h2>🗑 چک‌های حذف‌شده</h2>${L.length?`<div class="scroll" style="max-height:55vh"><table style="min-width:0"><tr><th>تسویه</th><th>به نام</th><th>مبلغ</th><th></th></tr>${L.map(c=>`<tr><td>${faTxt(c.cheque_date||'')}</td><td style="text-align:right">${esc(c.payee||c.company||'')}</td><td>${fa(c.amount)}</td><td style="white-space:nowrap"><button class="btn sm" data-r="${esc(c.id)}">بازگردانی</button> <button class="btn red sm" data-x="${esc(c.id)}">حذف نهایی</button></td></tr>`).join('')}</table></div>`:'<p class="muted">موردی نیست</p>'}<div class="row" style="margin-top:10px"><button class="btn sec" id="tr_c">بستن</button></div>`);
+ $('#tr_c',m).onclick=()=>m.close();const get=el=>L.find(x=>String(x.id)===el);
+ $$('[data-r]',m).forEach(b=>b.onclick=()=>{const c=get(b.dataset.r);DB.save('ord_cheques',{id:c.id,notes:buildNotes(notesOf(c),{ow:ownerOf(c),kind:c._kind,st:c._st})}).then(()=>{m.close();note('بازگردانی شد ✓');reload()}).catch(e=>note(err(e),4000))});
+ $$('[data-x]',m).forEach(b=>b.onclick=()=>{const c=get(b.dataset.x);if(confirm('برای همیشه حذف شود؟'))DB.del('ord_cheques',c.id).then(()=>{m.close();note('حذف نهایی شد');reload()}).catch(e=>note(err(e),4000))})}
+function bindKList(){const l=$('#klist');l.innerHTML=chqList();const mb=$('#cmore');if(mb)mb.onclick=()=>{S.climit=(S.climit||60)+60;bindKList()};
+ $$('.ord',l).forEach(el=>{const c=(S.chqAll||S.cheques).find(x=>String(x.id)===el.dataset.id);$$('button',el).forEach(b=>b.onclick=()=>{const a=b.dataset.a;
+  if(a==='edit')openCheque(c);
+  else if(a==='ok')DB.save('ord_cheques',{id:c.id,notes:buildNotes(notesOf(c),{ow:ownerOf(c),kind:c._kind,st:'cleared'})}).then(()=>{note('وصول شد ✓');reload()}).catch(e=>note(err(e),4000));
+  else if(confirm('این چک به «حذف‌شده‌ها» منتقل شود؟ (قابل بازگردانی است)'))DB.save('ord_cheques',{id:c.id,notes:buildNotes(notesOf(c),{ow:ownerOf(c),kind:c._kind,st:c._st,del:true})}).then(()=>{note('حذف شد (در حذف‌شده‌ها)');reload()}).catch(e=>note(err(e),4000))})})}
 function bindChq(){let t;const lazy=()=>{clearTimeout(t);t=setTimeout(()=>{S.climit=60;bindKList()},200)};
  $('#kq').oninput=e=>{S.cq=e.target.value;lazy()};
  [['kb','cb'],['ko','co'],['kc','cc'],['ks','cs']].forEach(([i,k])=>{$('#'+i).oninput=e=>{S[k]=e.target.value;lazy()}});
+ $('#kkind').onchange=e=>{S.ck=e.target.value;bindKList()};$('#kstat').onchange=e=>{S.cst=e.target.value;bindKList()};
  $('#kf').onchange=e=>{S.cf=e.target.value;bindKList()};$('#kt').onchange=e=>{S.ct=e.target.value;bindKList()};
- bindPresets((id,a,z)=>{S.cf=a;S.ct=z});$('#kClear').onclick=()=>{S.cf='';S.ct='';S.cq='';S.cb='';S.co='';S.cc='';S.cs='';render()};
- bankLoad().then(()=>{const d=$('#dl_bank_f');if(d)d.innerHTML=bankOpts()});
- $('#kbank').onclick=()=>{const m=modal(`<h2>🏦 فهرست بانک‌ها</h2><p class="muted">هر بانک در یک خط. این فهرست در ثبت چک و فیلتر چک‌ها پیشنهاد می‌شود.</p><textarea id="bk_t" rows="12" style="width:100%">${esc(BANKS.join('\n'))}</textarea><div class="row" style="margin-top:10px"><button class="btn" id="bk_s">ذخیره</button><button type="button" class="btn sec" id="bk_c">انصراف</button></div>`);
-  $('#bk_c',m).onclick=()=>m.close();$('#bk_s',m).onclick=async()=>{const L=[...new Set($('#bk_t',m).value.split('\n').map(x=>x.trim()).filter(Boolean))];if(!L.length)return note('حداقل یک بانک لازم است');try{await bankSave(L);m.close();note('فهرست بانک‌ها ذخیره شد ✓');const d=$('#dl_bank_f');if(d)d.innerHTML=bankOpts()}catch(e){note('خطا: '+err(e),5000)}}};
- $('#kadd').onclick=()=>openCheque();$('#kx').onclick=()=>download('cheques.csv',csv(chqFiltered().map(c=>Object.assign({},c,{owner:ownerOf(c),notes:notesOf(c)})),[['row_no','ردیف']].concat(CHQ_F,[['owner','نام صاحب چک']])));bindKList()}
+ bindPresets((id,a,z)=>{S.cf=a;S.ct=z});$('#kClear').onclick=()=>{S.cf='';S.ct='';S.cq='';S.cb='';S.co='';S.cc='';S.cs='';S.ck='';S.cst='';render()};
+ bankLoad().then(refreshLists);
+ $('#kbank').onclick=()=>bankEdit();$('#kown').onclick=()=>ownerEdit();$('#ksum').onclick=()=>cfOwnerSum(chqFiltered().map(chqPlain));$('#ktrash').onclick=chqTrash;
+ $('#kadd').onclick=()=>openCheque();$('#kx').onclick=()=>xfDlBlob('چک‌ها.xlsx',buildXlsx([{name:'چک‌ها',rows:chqPlainRows(chqFiltered().map(chqPlain))}]));bindKList()}
 
 /* --- نمودار ماهانه نقد (آبی) و چک (نارنجی) --- */
 function growthChart(rows){const W=660,H=270,L=70,R=8,T=14,B=34,bw=(W-L-R)/12,ph=H-T-B;const mx=Math.max(1,...rows.map(r=>Math.max(r.cash,r.chq)));
@@ -4258,7 +4298,7 @@ function mfImport(k){const f=document.createElement('input');f.type='file';f.acc
    mfSave();m.close();note(fa(n)+' ردیف وارد شد ✓');render()}}catch(e){note('خطا در خواندن فایل: '+err(e))}};f.click()}
 function mfExport(k){const L=mfLive(k).sort((a,b)=>(mfJk(a.d)||0)-(mfJk(b.d)||0));
  const rows={orders:[['تاریخ','مشتری / شرکت','شرح','مبلغ','پرداخت‌شده','مانده','وضعیت','یادداشت']].concat(L.map(x=>[x.d,x.n,x.t,x.a,x.paid,(x.a||0)-(x.paid||0),MF_ST[x.st]||'',x.note||''])),
-  chq:[['تاریخ ثبت چک','مدت چک (روز)','تاریخ تسویه چک','نام صاحب چک','شماره سری چک','شماره سریال چک','شماره صیاد چک','بانک','طرف حساب','مبلغ','نوع','وضعیت','توضیحات']].concat(L.map(x=>[x.from||'',x.days==null?'':x.days,x.d,x.ow||'',x.sr||'',x.no,x.sy||'',x.bank,x.n,x.a,x.kind==='out'?'پرداختی':'دریافتی',MF_CST[x.st]||'',x.note||''])),
+  chq:chqPlainRows(L),
   cash:[['تاریخ','نوع','مبلغ','روش','شرح']].concat(L.map(x=>[x.d,x.kind==='out'?'پرداخت':'دریافت',x.a,x.method||'',x.note||'']))}[k];
  xfDlBlob('مالی-محمد-'+MF_CAT[k]+'.xlsx',buildXlsx([{name:MF_CAT[k],rows}]))}
 const MF_ST={open:'در جریان',done:'تحویل/انجام شد',cancel:'لغو'},MF_CST={pending:'در انتظار',cleared:'وصول/پاس شد',bounced:'برگشتی'};
@@ -4281,37 +4321,26 @@ function mfBindOrd(){if(!$('#mfAdd'))return;mfBindBar('orders',mfOrdOpen);$$('[d
 
 /* ---- چک‌ها ---- */
 function mfChq(){if(!mfEnsure())return mfWait();const q=norm(MF.q.chq);
- let L=mfLive('chq').filter(x=>(!MF.f.chk||x.kind===MF.f.chk)&&(!MF.f.cst||x.st===MF.f.cst)&&(!q||norm([x.n,x.no,x.bank,x.note,x.ow,x.sr,x.sy,x.d,x.from].join(' ')).includes(q))&&(!MF.f.b||norm(x.bank).includes(norm(MF.f.b)))&&(!MF.f.o||norm(x.ow||'').includes(norm(MF.f.o)))&&(!MF.f.c||norm(x.n).includes(norm(MF.f.c)))&&(!MF.f.s||norm([x.no,x.sr,x.sy].join(' ')).includes(norm(MF.f.s)))).sort((a,b)=>(mfJk(a.d)||9e9)-(mfJk(b.d)||9e9));
- const bar=mfBar('chq').replace('</div>',`<div class="fld"><select id="mfFk"><option value="">همه</option><option value="in" ${MF.f.chk==='in'?'selected':''}>دریافتی</option><option value="out" ${MF.f.chk==='out'?'selected':''}>پرداختی</option></select></div><div class="fld"><select id="mfFs"><option value="">همه وضعیت‌ها</option>${Object.entries(MF_CST).map(([k,v])=>`<option value="${k}" ${MF.f.cst===k?'selected':''}>${v}</option>`).join('')}</select></div></div>`);
- return `<div class="ord-root" data-v="mfin.chq">${mfHead('ثبت و جدول چک‌ها',bar)}<div class="card"><div class="row"><div class="fld"><label>بانک</label><input id="mfFb" list="dl_mfb" autocomplete="off" value="${esc(MF.f.b)}"></div><div class="fld"><label>نام صاحب چک</label><input id="mfFo" list="dl_mfo" autocomplete="off" value="${esc(MF.f.o)}"></div></div><div class="row"><div class="fld"><label>شرکت / طرف حساب</label><input id="mfFc" list="dl_mfc" autocomplete="off" value="${esc(MF.f.c)}"></div><div class="fld"><label>شماره صیاد / سریال / سری</label><input id="mfFq" inputmode="numeric" value="${esc(MF.f.s)}"></div></div><div class="row"><button class="btn sec sm" id="mfBk">🏦 بانک‌ها</button><button class="btn sec sm" id="mfFclr">✕ پاک کردن فیلترها</button></div>${mfLists()}<div class="hint">${fa(L.length)} چک · دریافتی: <b>${fa(mfSum(L.filter(x=>x.kind!=='out'),'a'))}</b> · پرداختی: <b>${fa(mfSum(L.filter(x=>x.kind==='out'),'a'))}</b></div>
- <div class="scroll"><table><tr><th>تاریخ تسویه</th><th>نوع</th><th>صاحب چک</th><th>صیاد / سریال / سری</th><th>بانک</th><th>طرف حساب</th><th>مبلغ</th><th>وضعیت</th><th></th></tr>
- ${L.slice(0,300).map(x=>{const dd=x.st==='pending'?mfDays(x.d):null;const c=dd!=null&&dd<0?'var(--bad)':dd!=null&&dd<=7?'#b45309':'inherit';return `<tr><td style="color:${c};font-weight:${dd!=null&&dd<=7?700:400}">${esc(faTxt(x.d||'—'))}${dd!=null&&dd<0?' ⚠':''}</td><td>${x.kind==='out'?'پرداختی':'دریافتی'}</td><td>${esc(x.ow||'')}</td><td>${[x.sy&&'صیاد '+x.sy,x.no&&'سریال '+x.no,x.sr&&'سری '+x.sr].filter(Boolean).map(t=>esc(faTxt(t))).join('<br>')}</td><td>${esc(x.bank||'')}</td><td style="text-align:right">${esc(x.n||'')}</td><td>${fa(x.a)}</td><td>${MF_CST[x.st]||''}</td><td style="white-space:nowrap">${x.st==='pending'?`<button class="btn sm" data-mok="${x.id}">وصول شد</button> `:''}<button class="btn sec sm" data-me="${x.id}">ویرایش</button> <button class="btn red sm" data-md="${x.id}">حذف</button></td></tr>`}).join('')||'<tr><td colspan="9" class="muted">چکی ثبت نشده است.</td></tr>'}</table></div></div></div>`}
-function mfLists(){return `<datalist id="dl_mfb">${bankOpts()}</datalist><datalist id="dl_mfo">${[...new Set(MF.d.chq.flatMap(z=>[z.ow]).concat(S.cheques.map(c=>ownerOf(c))).filter(Boolean))].map(n=>`<option value="${esc(n)}">`).join('')}</datalist><datalist id="dl_mfc">${[...new Set(MF.d.chq.map(z=>z.n).concat(S.companies.map(c=>c.name)).filter(Boolean))].map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`}
-function bankManage(after){const m=modal(`<h2>🏦 فهرست بانک‌ها</h2><p class="muted">هر بانک در یک خط. در همه بخش‌های چک پیشنهاد می‌شود.</p><textarea id="bk_t" rows="12" style="width:100%">${esc(BANKS.join('\n'))}</textarea><div class="row" style="margin-top:10px"><button class="btn" id="bk_s">ذخیره</button><button type="button" class="btn sec" id="bk_c">انصراف</button></div>`);
- $('#bk_c',m).onclick=()=>m.close();$('#bk_s',m).onclick=async()=>{const L=[...new Set($('#bk_t',m).value.split('\n').map(x=>x.trim()).filter(Boolean))];if(!L.length)return note('حداقل یک بانک لازم است');try{await bankSave(L);m.close();note('فهرست بانک‌ها ذخیره شد ✓');if(after)after()}catch(e){note('خطا: '+err(e),5000)}}}
-function mfChqOpen(x){const isNew=!x;x=Object.assign({kind:'in',from:fmtD(todayJ()),d:'',days:'',no:'',sr:'',sy:'',ow:'',bank:'',n:'',a:0,st:'pending',note:''},x||{});
- const m=modal(`<h2>${isNew?'چک جدید':'ویرایش چک'}</h2><div class="row"><div class="fld"><label>نوع</label><select id="mc_k"><option value="in" ${x.kind!=='out'?'selected':''}>دریافتی</option><option value="out" ${x.kind==='out'?'selected':''}>پرداختی</option></select></div>${moneyIn('mc_a','مبلغ (ریال)',x.a||'')}</div>
- <div class="row">${input('mc_f','تاریخ ثبت چک',x.from||'','inputmode="numeric"')}${input('mc_days','مدت چک (روز)',x.days!==''&&x.days!=null?x.days:'','inputmode="numeric"')}${input('mc_d','تاریخ تسویه چک',x.d||'','inputmode="numeric"')}</div><div class="hint" id="mc_h"></div>
- <div class="row">${input('mc_n','شرکت / طرف حساب',x.n,'list="dl_mfc" autocomplete="off"')}${input('mc_ow','نام صاحب چک',x.ow||'','list="dl_mfo" autocomplete="off"')}${input('mc_b','بانک',x.bank,'list="dl_mfb" autocomplete="off"')}</div>
- <div class="row">${input('mc_sr','شماره سری چک',x.sr||'')}${input('mc_no','شماره سریال چک',x.no||'')}${input('mc_sy','شماره صیاد چک',x.sy||'')}</div>
- <div class="row"><div class="fld"><label>وضعیت</label><select id="mc_s">${Object.entries(MF_CST).map(([k,v])=>`<option value="${k}" ${x.st===k?'selected':''}>${v}</option>`).join('')}</select></div>${input('mc_o','توضیحات',x.note)}</div>${mfLists()}
- <div class="row" style="margin-top:10px"><button class="btn" id="mc_ok">ذخیره</button><button class="btn sec" id="mc_x">انصراف</button></div>`);
- const gk=id=>$('#'+id,m);
- const dh=()=>{const d=parseDate(gk('mc_d').value);gk('mc_h').textContent=d?weekday(d)+' '+faTxt(fmtD(d)):(gk('mc_d').value?'⚠ تاریخ نامعتبر':'')};
- const fromDays=()=>{const a=parseDate(gk('mc_f').value),n=parseInt(toEn(gk('mc_days').value),10);if(a&&!isNaN(n))gk('mc_d').value=fmtD(d2j(j2d(a.y,a.m,a.d)+n))};
- const fromDate=()=>{const a=parseDate(gk('mc_f').value),b=parseDate(gk('mc_d').value);if(a&&b)gk('mc_days').value=j2d(b.y,b.m,b.d)-j2d(a.y,a.m,a.d)};
- const on=(id,fn)=>['input','change'].forEach(ev=>gk(id).addEventListener(ev,()=>{fn();dh()}));
- on('mc_days',fromDays);on('mc_d',fromDate);on('mc_f',()=>gk('mc_days').value.trim()?fromDays():fromDate());dh();
- bankLoad().then(()=>{const e=$('#dl_mfb',m);if(e)e.innerHTML=bankOpts()});
- $('#mc_x',m).onclick=()=>m.close();
- $('#mc_ok',m).onclick=()=>{const dd=parseDate(gk('mc_d').value),ff=parseDate(gk('mc_f').value);if(gk('mc_d').value.trim()&&!dd)return note('تاریخ تسویه نامعتبر است');
-  const o=isNew?{id:mfId()}:x;const bank=gk('mc_b').value.trim();Object.assign(o,{kind:gk('mc_k').value,from:ff?fmtD(ff):'',d:dd?fmtD(dd):'',days:toNum(gk('mc_days').value),no:gk('mc_no').value.trim(),sr:gk('mc_sr').value.trim(),sy:gk('mc_sy').value.trim(),ow:gk('mc_ow').value.trim(),bank,n:gk('mc_n').value.trim(),a:toNum(gk('mc_a').value)||0,st:gk('mc_s').value,note:gk('mc_o').value.trim(),u:Date.now()});
-  if(bank&&!BANKS.includes(bank))bankSave(BANKS.concat([bank])).catch(()=>{});
+ let L=mfLive('chq').filter(x=>(!MF.f.chk||x.kind===MF.f.chk)&&(!MF.f.cst||x.st===MF.f.cst)&&(!q||norm([x.n,x.no,x.bank,x.note,x.ow,x.sr,x.sy,x.d,x.from,x.pe,x.nid].join(' ')).includes(q))&&(!MF.f.b||norm(x.bank).includes(norm(MF.f.b)))&&(!MF.f.o||norm(x.ow||'').includes(norm(MF.f.o)))&&(!MF.f.c||norm((x.n||'')+' '+(x.pe||'')).includes(norm(MF.f.c)))&&(!MF.f.s||norm([x.no,x.sr,x.sy].join(' ')).includes(norm(MF.f.s)))).sort((a,b)=>(mfJk(a.d)||9e9)-(mfJk(b.d)||9e9));
+ MF._L=L;const bar=mfBar('chq').replace('</div>',`<div class="fld"><select id="mfFk"><option value="">همه</option><option value="in" ${MF.f.chk==='in'?'selected':''}>دریافتی</option><option value="out" ${MF.f.chk==='out'?'selected':''}>پرداختی</option></select></div><div class="fld"><select id="mfFs"><option value="">همه وضعیت‌ها</option>${Object.entries(MF_CST).map(([k,v])=>`<option value="${k}" ${MF.f.cst===k?'selected':''}>${v}</option>`).join('')}</select></div></div>`);
+ return `<div class="ord-root" data-v="mfin.chq">${mfHead('ثبت و جدول چک‌ها',bar)}${cfDueBanner(MF.d.chq.filter(x=>!x.del))}<div class="card"><div class="row"><button class="btn sec sm" id="mfBk">🏦 بانک‌ها</button><button class="btn sec sm" id="mfOw">👤 صاحبان چک</button><button class="btn sec sm" id="mfSumB">📊 به تفکیک صاحب</button><button class="btn sec sm" id="mfTr">🗑 حذف‌شده‌ها</button></div><div class="row"><div class="fld"><label>بانک</label><input id="mfFb" list="dl_f_b" autocomplete="off" value="${esc(MF.f.b)}"></div><div class="fld"><label>نام صاحب چک</label><input id="mfFo" list="dl_f_o" autocomplete="off" value="${esc(MF.f.o)}"></div></div><div class="row"><div class="fld"><label>چک به نام / شرکت</label><input id="mfFc" list="dl_f_c" autocomplete="off" value="${esc(MF.f.c)}"></div><div class="fld"><label>شماره صیاد / سریال / سری</label><input id="mfFq" inputmode="numeric" value="${esc(MF.f.s)}"></div></div><div class="row"><button class="btn sec sm" id="mfFclr">✕ پاک کردن فیلترها</button></div>${fLists()}<div class="hint">${fa(L.length)} چک · دریافتی: <b>${fa(mfSum(L.filter(x=>x.kind!=='out'),'a'))}</b> · پرداختی: <b>${fa(mfSum(L.filter(x=>x.kind==='out'),'a'))}</b></div>
+ <div class="scroll"><table><tr><th>تاریخ تسویه</th><th>نوع</th><th>چک به نام</th><th>صاحب چک</th><th>صیاد / سریال / سری</th><th>بانک</th><th>شرکت</th><th>مبلغ</th><th>وضعیت</th><th></th></tr>
+ ${L.slice(0,300).map(x=>{const dd=x.st==='pending'?mfDays(x.d):null;const c=dd!=null&&dd<0?'var(--bad)':dd!=null&&dd<=7?'#b45309':'inherit';return `<tr><td style="color:${c};font-weight:${dd!=null&&dd<=7?700:400}">${esc(faTxt(x.d||'—'))}${dd!=null&&dd<0?' ⚠':''}</td><td>${x.kind==='out'?'پرداختی':'دریافتی'}</td><td style="text-align:right">${esc(x.pe||'')}</td><td>${esc(x.ow||'')}</td><td>${[x.sy&&'صیاد '+x.sy,x.no&&'سریال '+x.no,x.sr&&'سری '+x.sr].filter(Boolean).map(t=>esc(faTxt(t))).join('<br>')}</td><td>${esc(x.bank||'')}</td><td style="text-align:right">${esc(x.n||'')}</td><td>${fa(x.a)}</td><td>${MF_CST[x.st]||''}</td><td style="white-space:nowrap">${x.st==='pending'?`<button class="btn sm" data-mok="${x.id}">وصول شد</button> `:''}<button class="btn sec sm" data-me="${x.id}">ویرایش</button> <button class="btn red sm" data-md="${x.id}">حذف</button></td></tr>`}).join('')||'<tr><td colspan="10" class="muted">چکی ثبت نشده است.</td></tr>'}</table></div></div></div>`}
+function mfTrash(){const L=MF.d.chq.filter(x=>x.del);
+ const m=modal(`<h2>🗑 چک‌های حذف‌شده</h2>${L.length?`<div class="scroll" style="max-height:55vh"><table style="min-width:0"><tr><th>تسویه</th><th>به نام</th><th>مبلغ</th><th></th></tr>${L.map(c=>`<tr><td>${faTxt(c.d||'')}</td><td style="text-align:right">${esc(c.pe||c.n||'')}</td><td>${fa(c.a)}</td><td style="white-space:nowrap"><button class="btn sm" data-r="${esc(c.id)}">بازگردانی</button> <button class="btn red sm" data-x="${esc(c.id)}">حذف نهایی</button></td></tr>`).join('')}</table></div>`:'<p class="muted">موردی نیست</p>'}<div class="row" style="margin-top:10px"><button class="btn sec" id="tr_c">بستن</button></div>`);
+ $('#tr_c',m).onclick=()=>m.close();
+ $$('[data-r]',m).forEach(b=>b.onclick=()=>{const c=MF.d.chq.find(z=>z.id===b.dataset.r);if(c){delete c.del;c.u=Date.now();mfSave()}m.close();render()});
+ $$('[data-x]',m).forEach(b=>b.onclick=()=>{if(confirm('برای همیشه حذف شود؟')){const i=MF.d.chq.findIndex(z=>z.id===b.dataset.x);if(i>=0)MF.d.chq.splice(i,1);mfSave();m.close();render()}})}
+function mfChqOpen(x){const isNew=!x;const v=Object.assign({kind:'in',from:fmtD(todayJ()),d:'',days:'',pe:'',n:'',nid:'',a:'',sr:'',no:'',sy:'',bank:'',ow:'',st:'pending',note:''},x||{});
+ const m=modal(`<h2>${isNew?'چک جدید':'ویرایش چک'}</h2>${cfHtml(v)}<div class="row" style="margin-top:10px"><button class="btn" id="mc_ok">ذخیره</button><button class="btn sec" id="mc_x">انصراف</button></div>`);
+ cfBind(m,v.id);$('#mc_x',m).onclick=()=>m.close();
+ $('#mc_ok',m).onclick=()=>{const r=cfRead(m);if(r.err)return note(r.err);if(!cfCheck(r,v.id))return;
+  const o=isNew?{id:mfId()}:x;Object.assign(o,{kind:r.kind,from:r.from,d:r.d,days:r.days,pe:r.pe,n:r.n,nid:r.nid,a:r.a||0,sr:r.sr,no:r.no,sy:r.sy,bank:r.bank,ow:r.ow,st:r.st,note:r.note,u:Date.now()});
   if(isNew)MF.d.chq.push(o);else{const i=MF.d.chq.findIndex(z=>z.id===o.id);if(i>=0)MF.d.chq[i]=o}mfSave();m.close();render()}}
 function mfBindChq(){if(!$('#mfAdd'))return;mfBindBar('chq',mfChqOpen);
  [['mfFb','b'],['mfFo','o'],['mfFc','c'],['mfFq','s']].forEach(([i,k])=>{const e=$('#'+i);if(e)e.oninput=ev=>{MF.f[k]=ev.target.value;clearTimeout(MF._t);MF._t=setTimeout(()=>{render();const n=$('#'+i);if(n){n.focus();try{n.setSelectionRange(n.value.length,n.value.length)}catch(x){}}},350)}});
- if($('#mfBk'))$('#mfBk').onclick=()=>bankManage(()=>{});if($('#mfFclr'))$('#mfFclr').onclick=()=>{MF.f.b=MF.f.o=MF.f.c=MF.f.s='';MF.q.chq='';render()};
- bankLoad().then(()=>{const e=$('#dl_mfb');if(e)e.innerHTML=bankOpts()});$('#mfFk').onchange=e=>{MF.f.chk=e.target.value;render()};$('#mfFs').onchange=e=>{MF.f.cst=e.target.value;render()};
+ if($('#mfBk')){$('#mfBk').onclick=()=>bankEdit();$('#mfOw').onclick=()=>ownerEdit();$('#mfSumB').onclick=()=>cfOwnerSum(MF._L||[]);$('#mfTr').onclick=mfTrash}if($('#mfFclr'))$('#mfFclr').onclick=()=>{MF.f.b=MF.f.o=MF.f.c=MF.f.s='';MF.q.chq='';render()};
+ bankLoad().then(refreshLists);$('#mfFk').onchange=e=>{MF.f.chk=e.target.value;render()};$('#mfFs').onchange=e=>{MF.f.cst=e.target.value;render()};
  $$('[data-me]').forEach(b=>b.onclick=()=>mfChqOpen(MF.d.chq.find(z=>z.id===b.dataset.me)));$$('[data-md]').forEach(b=>b.onclick=()=>{if(confirm('حذف شود؟')){mfDel('chq',b.dataset.md);render()}});
  $$('[data-mok]').forEach(b=>b.onclick=()=>{const it=MF.d.chq.find(z=>z.id===b.dataset.mok);if(it){it.st='cleared';it.u=Date.now();mfSave();render()}})}
 
@@ -4353,7 +4382,7 @@ function mfBindDash(){if(window.__tkBind)window.__tkBind()}
    - دکمه «امروز» هنگام انتخاب هر فیلد تاریخ
    - فهرست پیشنهادی نام شرکت در فیلدهای «شرکت» */
 (function dateAssist(){
-  const IDS = new Set(['f_buy','f_ship','k_cheque_date','k_from_date','kf','kt','dDay','dFrom','dTo','dtFrom','dtTo','kcF','kcT','lfF','lfT','stF','stT','scF','scT','pfF','pfT','ofrom','oto']);
+  const IDS = new Set(['f_buy','f_ship','k_cheque_date','k_from_date','cf_from','cf_d','kf','kt','dDay','dFrom','dTo','dtFrom','dtTo','kcF','kcT','lfF','lfT','stF','stT','scF','scT','pfF','pfT','ofrom','oto']);
   const labelOf = el => { try{ const l = el.id ? document.querySelector('label[for="' + el.id + '"]') : null; return l ? l.textContent : ''; }catch(e){ return ''; } };
   const isDate = el => {
     if(!el || el.tagName !== 'INPUT') return false;
