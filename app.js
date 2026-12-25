@@ -1491,7 +1491,7 @@ const showD=s=>{const o=parseDate(s);return o?`${weekday(o)} ${faTxt(fmtD(o))}`:
 /* ================= لایه داده (با sb و نشست برنامه نوبت‌دهی) ================= */
 const TABLES={ord_orders:{order:'row_no.asc'},ord_cheques:{order:'row_no.asc'},ord_companies:{order:'name.asc'}};
 const DATA_TABLES=['ord_orders','ord_cheques','ord_companies'];
-const ORDER_BY={ord_orders:'row_no.asc',ord_cheques:'row_no.asc',ord_companies:'name.asc',ord_staff:'name.asc',ord_catalog:'id.asc',ord_sales:'day.asc',ord_company_submissions:'created_at.desc',hr_people:'name.asc',hr_logs:'day.asc',hr_adjust:'created_at.asc',hr_monthly_manual:'month.asc',ord_holidays:'day.asc',ord_company_lookup:'name.asc',acc_accounts:'sort.asc',acc_entries:'dkey.asc',acc_recurring:'created_at.asc'};
+const ORDER_BY={ord_orders:'row_no.asc',ord_cheques:'row_no.asc',ord_companies:'name.asc',ord_staff:'name.asc',ord_catalog:'id.asc',ord_sales:'day.asc',ord_company_submissions:'created_at.desc',hr_people:'name.asc',hr_logs:'day.asc',hr_adjust:'created_at.asc',hr_monthly_manual:'month.asc',ord_holidays:'day.asc',ord_company_lookup:'name.asc',acc_accounts:'sort.asc',acc_entries:'dkey.asc',acc_recurring:'created_at.asc',kb_receipts:'serial.asc'};
 const DB={
  async all(t){let out=[],off=0;for(;;){const a=await sb(`/rest/v1/${t}?select=*&order=${ORDER_BY[t]}&limit=1000&offset=${off}`,{auth:true});out=out.concat(a||[]);if(!a||a.length<1000)break;off+=1000}if(t==='ord_orders')out.forEach(o=>{if(o.amount!=null)o.amount=+o.amount*10});return out},
  async save(t,o){o=Object.assign({},o);if(t!=='ord_staff')o.updated_at=new Date().toISOString();if(t==='ord_orders'&&o.amount!=null)o.amount=o.amount/10;
@@ -1583,9 +1583,9 @@ const SEC={dash:['داشبورد',[['reports','گزارش‌ها'],['liquid','ن
  orders:['سفارشات',[['list','سفارش‌ها'],['table','جدول سفارش'],['qr','QR ثبت شرکت']]],
  acc:['حسابداری',[['liq','نقدینگی و سقف خرید'],['due','سررسیدها و بدهی'],['exp','هزینه‌ها'],['bill','قبوض و اقساط'],['sal','پرداخت حقوق'],['acct','حساب‌ها و صندوق'],['ledger','دفتر کل'],['pl','سود و زیان'],['set','تنظیمات']]],
  finance:['مالی',[['cheques','چک‌ها'],['growth','نمودار رشد'],['cash','جدول نقد و چک'],['accounts','حساب شرکت‌ها'],['profit','سود و مارژین']]],
- sales:['فروش',[['entry','ثبت فروش'],['import','ورود اکسل'],['table','جدول فروش'],['charts','نمودارها'],['methods','روش‌های تسویه'],['settle','انواع تسویه (فرم سفارش)']]],
+ sales:['فروش',[['entry','ثبت فروش'],['import','ورود اکسل'],['table','جدول فروش'],['charts','نمودارها'],['methods','روش‌های تسویه'],['settle','انواع تسویه (فرم سفارش)'],['kb','کالا برگ و قرعه‌کشی']]],
  catalog:['کالا',[['list','جدول کالا'],['import','ورود اکسل'],['returns','لیست مرجوعی'],['groups','گروه‌های کالایی']]],
- hr:['حضور و حقوق',[['log','ورود و خروج'],['sheet','کارکرد ماهانه'],['pay','حقوق'],['slip','فیش حقوقی'],['people','نفرات'],['hol','تعطیلات']]],
+ hr:['حضور و حقوق',[['log','ورود و خروج'],['sheet','کارکرد ماهانه'],['pay','حقوق'],['slip','فیش حقوقی'],['shift','برنامه شیفت'],['people','نفرات'],['hol','تعطیلات']]],
  info:['اطلاعات',[['companies','شرکت‌ها'],['requests','درخواست‌ها']]],
  settings:['تنظیمات',[['users','کاربران'],['tools','تنظیمات ابزار']]],
  mfin:['مالی محمد',[['dash','داشبورد'],['orders','سفارشات'],['chq','ثبت چک'],['cash','جدول چک و نقد'],['rem','یادآوری و کارها']]],
@@ -1615,7 +1615,7 @@ function body(sub){
  if(S.failed)return wrap(`<div class="card"><p>${esc(S.failed)}</p><p class="muted">اگر هنوز اسکریپت پایگاه داده (supabase_schema.sql) را اجرا نکرده‌اید، ابتدا آن را اجرا کنید.</p><button class="btn block" onclick="ORD.retry()">تلاش دوباره</button></div>`,'err');
  if(!S.loaded){ensureData();return '<p class="muted">در حال بارگذاری…</p>'}
  const key=S.sec+'.'+sub;
- const V={'mfin.dash':mfDash,'mfin.orders':mfOrd,'mfin.chq':mfChq,'mfin.cash':mfCash,'mfin.rem':viewNotes,'sales.settle':viewSettle,'dash.notes':viewNotes,'dash.reports':viewReports,'dash.liquid':viewLiquid,'dash.daily':viewDaily,'orders.list':viewOrders,'orders.table':viewOrders,'finance.cheques':viewCheques,'finance.growth':viewGrowth,'finance.cash':viewCash,'finance.accounts':viewAccounts,'finance.profit':viewProfit,'sales.entry':viewSalesEntry,'sales.import':viewSalesImport,'sales.table':viewSalesTable,'sales.charts':viewSalesCharts,'sales.methods':viewSalesMethods,'catalog.list':viewCatalog,'catalog.import':viewCatImport,'catalog.returns':viewRetList,'orders.qr':viewQr,'hr.log':viewHrLog,'hr.sheet':viewHrSheet,'hr.pay':viewHrPay,'hr.slip':viewHrSlip,'catalog.groups':viewGroups,'hr.people':viewHrPeople,'hr.hol':viewHrHol,'info.companies':viewCompanies,'info.requests':viewRequests,'settings.users':viewUsers,'acct.main':viewAcct}[key]||ACC_V[key];
+ const V={'mfin.dash':mfDash,'mfin.orders':mfOrd,'mfin.chq':mfChq,'mfin.cash':mfCash,'mfin.rem':viewNotes,'sales.settle':viewSettle,'dash.notes':viewNotes,'dash.reports':viewReports,'dash.liquid':viewLiquid,'dash.daily':viewDaily,'orders.list':viewOrders,'orders.table':viewOrders,'finance.cheques':viewCheques,'finance.growth':viewGrowth,'finance.cash':viewCash,'finance.accounts':viewAccounts,'finance.profit':viewProfit,'sales.entry':viewSalesEntry,'sales.import':viewSalesImport,'sales.table':viewSalesTable,'sales.charts':viewSalesCharts,'sales.methods':viewSalesMethods,'catalog.list':viewCatalog,'catalog.import':viewCatImport,'catalog.returns':viewRetList,'orders.qr':viewQr,'hr.log':viewHrLog,'hr.sheet':viewHrSheet,'hr.pay':viewHrPay,'hr.slip':viewHrSlip,'catalog.groups':viewGroups,'hr.people':viewHrPeople,'hr.hol':viewHrHol,'info.companies':viewCompanies,'info.requests':viewRequests,'settings.users':viewUsers,'acct.main':viewAcct}[key]||ACC_V[key]||KBS_V[key];
  return wrap(V(),key,key.startsWith('orders.')||key==='dash.reports')}
 const setupBox=()=>`<div class="note"><b>راه‌اندازی لازم است</b><br>حساب شما هنوز در جدول کاربران سفارش‌ها (ord_staff) به‌عنوان مدیر ثبت نشده یا جدول‌ها ساخته نشده‌اند. فایل supabase_schema.sql را در Supabase اجرا و دستور ثبت مدیر انتهای آن را اجرا کنید.</div>`;
 function ownerView(){
@@ -1641,14 +1641,15 @@ async function clerkLogin(){
 function bind(){
  const app=document.getElementById('app');const roots=app.querySelectorAll('.ord-root[data-v]');app.classList.toggle('wide',roots.length>0&&![...roots].every(r=>r.dataset.v==='login'));
  const c=[...roots].find(r=>!['nav','login','err'].includes(r.dataset.v));if(!c||!S.loaded)return;
- const f={'mfin.dash':mfBindDash,'mfin.orders':mfBindOrd,'mfin.chq':mfBindChq,'mfin.cash':mfBindCash,'mfin.rem':bindNotes,'sales.settle':bindSettle,'dash.notes':bindNotes,'dash.reports':bindReports,'dash.daily':bindDaily,'dash.liquid':bindLiquid,'orders.list':bindOrders,'orders.table':bindOrders,'finance.cheques':bindChq,'finance.growth':bindGrowth,'finance.cash':bindCash,'finance.accounts':bindAccounts,'finance.profit':bindProfit,'sales.entry':bindSalesEntry,'sales.import':bindSalesImport,'sales.table':bindSalesTable,'sales.charts':bindSalesCharts,'sales.methods':bindSalesMethods,'catalog.list':bindCatalog,'catalog.import':bindCatImport,'catalog.returns':bindRetList,'orders.qr':bindQr,'hr.log':bindHrLog,'hr.sheet':bindHrSheet,'hr.pay':bindHrPay,'hr.slip':bindHrSlip,'catalog.groups':bindGroups,'hr.people':bindHrPeople,'hr.hol':bindHrHol,'info.companies':bindComp,'info.requests':bindReq,'settings.users':bindUsers,'settings.tools':()=>{bindTools();bindBackups();bindExport()},'acct.main':bindAcct}[c.dataset.v]||ACC_B[c.dataset.v];if(f)f()}
-function reset(){try{ACC.loaded=false;ACC.failed=null;ACC.loading=false;ACC.acc=[];ACC.ent=[];ACC.rec=[];ACC.cfg=null}catch(e){}role=null;me=null;roleLoading=false;setupNeeded=false;Object.assign(S,{orders:[],companies:[],cheques:[],staff:[],subm:[],hr:null,hrLoaded:false,hrFailed:null,sales:[],salesLoaded:false,salesFailed:null,cat:{cols:[],rows:[],meta:null},catLoaded:false,catFailed:null,loaded:false,loading:false,failed:null,sec:'dash'})}
+ const f={'mfin.dash':mfBindDash,'mfin.orders':mfBindOrd,'mfin.chq':mfBindChq,'mfin.cash':mfBindCash,'mfin.rem':bindNotes,'sales.settle':bindSettle,'dash.notes':bindNotes,'dash.reports':bindReports,'dash.daily':bindDaily,'dash.liquid':bindLiquid,'orders.list':bindOrders,'orders.table':bindOrders,'finance.cheques':bindChq,'finance.growth':bindGrowth,'finance.cash':bindCash,'finance.accounts':bindAccounts,'finance.profit':bindProfit,'sales.entry':bindSalesEntry,'sales.import':bindSalesImport,'sales.table':bindSalesTable,'sales.charts':bindSalesCharts,'sales.methods':bindSalesMethods,'catalog.list':bindCatalog,'catalog.import':bindCatImport,'catalog.returns':bindRetList,'orders.qr':bindQr,'hr.log':bindHrLog,'hr.sheet':bindHrSheet,'hr.pay':bindHrPay,'hr.slip':bindHrSlip,'catalog.groups':bindGroups,'hr.people':bindHrPeople,'hr.hol':bindHrHol,'info.companies':bindComp,'info.requests':bindReq,'settings.users':bindUsers,'settings.tools':()=>{bindTools();bindBackups();bindExport()},'acct.main':bindAcct}[c.dataset.v]||ACC_B[c.dataset.v]||KBS_B[c.dataset.v];if(f)f()}
+function reset(){try{KB.loaded=false;KB.rows=[];KB.cfg=null;KB.failed=null;SH.loaded=false;SH.weeks={};SH.cfg=null;SH.failed=null;ACC.loaded=false;ACC.failed=null;ACC.loading=false;ACC.acc=[];ACC.ent=[];ACC.rec=[];ACC.cfg=null}catch(e){}role=null;me=null;roleLoading=false;setupNeeded=false;Object.assign(S,{orders:[],companies:[],cheques:[],staff:[],subm:[],hr:null,hrLoaded:false,hrFailed:null,sales:[],salesLoaded:false,salesFailed:null,cat:{cols:[],rows:[],meta:null},catLoaded:false,catFailed:null,loaded:false,loading:false,failed:null,sec:'dash'})}
 const secGo=k=>{S.sec=k;render();window.scrollTo(0,0)};
 const subGo=k=>{S.subs[S.sec]=k;S.limit=0;render()};
 function refresh(){if(S.sec==='visitor'){window.loadOwner();return}
  if(S.sec==='sales'){S.salesFailed=null;S.salesLoaded=false;S.salesLoading=false;ensureSales();note('در حال بروزرسانی…');return}
  if(S.sec==='catalog'){S.catFailed=null;S.catLoaded=false;S.catLoading=false;ensureCat();note('در حال بروزرسانی…');return}
- if(S.sec==='hr'){S.hrFailed=null;S.hrLoaded=false;S.hrLoading=false;ensureHr();note('در حال بروزرسانی…');return}
+ if(S.sec==='hr'){SH.loaded=false;SH.failed=null;S.hrFailed=null;S.hrLoaded=false;S.hrLoading=false;ensureHr();note('در حال بروزرسانی…');return}
+ if(S.sec==='sales'&&S.subs.sales==='kb'){KB.loaded=false;KB.failed=null;KB.loading=false;note('در حال بروزرسانی…');render();return}
  if(S.sec==='acc'){ACC.failed=null;ACC.loaded=false;ACC.loading=false;S.salesFailed=null;note('در حال بروزرسانی…');render();return}S.failed=null;reload().then(()=>note('بروزرسانی شد ✓'))}
 function boot(){if(session&&role===null&&!roleLoading)loadMe().then(render)}
 
@@ -2996,7 +2997,7 @@ function buildXlsx(sheets){
  sheets.forEach((s,i)=>files.push({name:`xl/worksheets/sheet${i+1}.xml`,data:sheetXml(s.rows)}));
  return zipStore(files)}
 /* ترتیب جدول‌ها مهم است (جدول‌های وابسته بعد از والد) */
-const EXPORT_TABLES=[['acc_accounts','حسابداری: حساب‌ها'],['acc_entries','حسابداری: دفتر کل'],['acc_recurring','حسابداری: تکرارشونده'],['ord_companies','شرکت‌ها'],['ord_orders','سفارش‌ها'],['ord_cheques','چک‌ها'],['ord_company_submissions','درخواست‌ها'],['ord_sales','فروش روزانه'],['ord_catalog','کالا و موجودی'],['hr_people','نفرات'],['hr_logs','ورود و خروج'],['hr_adjust','تعدیلات حقوق'],['hr_monthly_manual','کارکرد و حقوق توافقی ماهانه'],['ord_holidays','تعطیلات'],['ord_staff','کاربران'],['ord_meta','تنظیمات برنامه'],['avail','روزهای نوبت'],['day_codes','کدهای روز'],['bookings','نوبت‌ها'],['invites','دعوت‌نامه‌ها'],['visitors','ویزیتورهای قدیمی'],['settings','تنظیمات نوبت‌دهی']];
+const EXPORT_TABLES=[['kb_receipts','کالا برگ: فیش‌ها'],['acc_accounts','حسابداری: حساب‌ها'],['acc_entries','حسابداری: دفتر کل'],['acc_recurring','حسابداری: تکرارشونده'],['ord_companies','شرکت‌ها'],['ord_orders','سفارش‌ها'],['ord_cheques','چک‌ها'],['ord_company_submissions','درخواست‌ها'],['ord_sales','فروش روزانه'],['ord_catalog','کالا و موجودی'],['hr_people','نفرات'],['hr_logs','ورود و خروج'],['hr_adjust','تعدیلات حقوق'],['hr_monthly_manual','کارکرد و حقوق توافقی ماهانه'],['ord_holidays','تعطیلات'],['ord_staff','کاربران'],['ord_meta','تنظیمات برنامه'],['avail','روزهای نوبت'],['day_codes','کدهای روز'],['bookings','نوبت‌ها'],['invites','دعوت‌نامه‌ها'],['visitors','ویزیتورهای قدیمی'],['settings','تنظیمات نوبت‌دهی']];
 async function fetchAllRaw(t){
  const get=async order=>{let out=[],off=0;for(;;){const a=await sb(`/rest/v1/${t}?select=*${order?'&order='+order:''}&limit=1000&offset=${off}`,{auth:true});out=out.concat(a||[]);if(!a||a.length<1000)break;off+=1000}return out};
  try{return await get('id.asc')}catch(e){return await get('')}}
@@ -3828,7 +3829,7 @@ const exportCard=()=>exportCard0()+`<div class="card"><h2>پشتیبان کام�
  <div class="row"><button class="btn" id="bkFull">⬇ پشتیبان کامل (JSON)</button><button class="btn" id="bkMail">📧 آماده‌سازی پشتیبان برای ایمیل</button><button class="btn sec" id="bkRest">⬆ بازیابی از فایل پشتیبان</button><input type="file" id="bkFile" accept=".json,application/json" style="display:none"></div><div id="bkInfo" class="hint"></div></div>`;
 const LOCAL_SKIP=/sess|token|auth|bk_day|nfired|supabase/i;
 const localPrefs=()=>{const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^ord_/.test(k)&&!LOCAL_SKIP.test(k))o[k]=localStorage.getItem(k)}}catch(e){}return o};
-const RS_ORDER=['settings','ord_meta','acc_accounts','acc_entries','acc_recurring','ord_companies','ord_staff','ord_orders','ord_cheques','ord_company_submissions','ord_sales','ord_catalog','ord_holidays','hr_people','hr_logs','hr_adjust','hr_monthly_manual','avail','day_codes','bookings','invites','visitors','shop_products','shop_customers','shop_orders','shop_order_items'];
+const RS_ORDER=['settings','ord_meta','kb_receipts','acc_accounts','acc_entries','acc_recurring','ord_companies','ord_staff','ord_orders','ord_cheques','ord_company_submissions','ord_sales','ord_catalog','ord_holidays','hr_people','hr_logs','hr_adjust','hr_monthly_manual','avail','day_codes','bookings','invites','visitors','shop_products','shop_customers','shop_orders','shop_order_items'];
 async function restoreUpsert(t,rows){let done=0,pk=(t==='ord_meta'||t==='settings')?'?on_conflict=key':'';let drop=[];
  for(let i=0;i<rows.length;i+=100){let chunk=rows.slice(i,i+100);
   for(let tr=0;tr<4;tr++){const body=drop.length?chunk.map(r=>{const o=Object.assign({},r);drop.forEach(c=>delete o[c]);return o}):chunk;
@@ -4405,6 +4406,141 @@ async function accDaily(){try{if(!isMgr()||!S.loaded||localStorage.getItem('ord_
  const k='acc_alert_'+fmtD(todayJ());if(localStorage.getItem(k))return;const h=new Date().getHours();if(h<7)return;
  if(!S.salesLoaded){ensureSales();return}await accBoot();if(!ACC.loaded)return;localStorage.setItem(k,'1');
  const f=accFc();if(f.first)showNote('🔴 هشدار نقدینگی','کمبود پیش‌بینی‌شده در '+accDay(fmtD(f.first.d))+' به مبلغ '+fa(-f.first.bal)+' ریال. سقف خرید امروز: '+fa(f.ceiling)+' ریال',k)}catch(e){}}
+
+/* ================= کالا برگ: ثبت فیش، چاپ فیش و برگه‌های قرعه‌کشی ================= */
+const KB={loaded:false,loading:false,failed:null,rows:[],cfg:null,f:{day:'',q:''}};
+const kbCfgDef=()=>({unit:10000000,title:'فیش خرید کالا برگ و آنلاین افق پلاس',lotTitle:'برگه قرعه کشی افق پلاس کلاک',lotSub:'معادل خرید یک میلیون تومانی',foot:'مشتریان گرامی، حتما فیش به صندوقدار تحویل شود.',resp:{dry:[],plasco:[],store:[]}});
+const kbCfg=()=>{const d=kbCfgDef(),c=KB.cfg||{};return Object.assign(d,c,{resp:Object.assign(d.resp,c.resp||{})})};
+const KB_BOOTH=[['dry','خشکبار','غرفه خشکبار'],['plasco','پلاسکو','غرفه پلاسکو'],['store','فروشگاه','فروشگاه']];
+async function kbLoad(){const [r,m]=await Promise.all([DB.all('kb_receipts'),sb('/rest/v1/ord_meta?key=eq.kb_cfg&select=value',{auth:true})]);KB.rows=r||[];KB.cfg=(m&&m[0]&&m[0].value&&typeof m[0].value==='object')?m[0].value:null;KB.loaded=true}
+function kbEnsure(){if(KB.loaded||KB.loading||KB.failed)return;KB.loading=true;kbLoad().then(()=>{KB.loading=false;render()}).catch(e=>{KB.loading=false;KB.failed=err(e);render()})}
+const kbNum=v=>+v||0;
+function kbCalc(r){const total=kbNum(r.dry)+kbNum(r.plasco)+kbNum(r.store),credit=kbNum(r.credit),rem=credit-total,u=+kbCfg().unit||0;
+ return{total,credit,rem,st:rem<0?'بیش از اعتبار':rem===0?'تسویه کامل':'دارای مانده',slips:u>0?Math.floor(total/u):0}}
+const kbLive=()=>KB.rows.filter(r=>!r.del);
+const kbSerial=r=>r.serial!=null?r.serial:'—';
+function viewKb(){
+ if(KB.failed)return `<div class="card"><p>${esc(KB.failed)}</p><p class="muted">فایل <b>kalabarg.sql</b> را یک‌بار در Supabase (SQL Editor) اجرا کنید؛ سپس تلاش دوباره.</p><button class="btn block" id="kbRetry">تلاش دوباره</button></div>`;
+ if(!KB.loaded){kbEnsure();return '<p class="muted">در حال بارگذاری…</p>'}
+ const F=KB.f;if(F.day===''&&!F.set){F.day=fmtD(todayJ());F.set=1}
+ const days=[...new Set(kbLive().map(r=>r.jday))].sort().reverse();
+ let L=kbLive().filter(r=>(!F.day||r.jday===F.day)&&(!F.q||norm((r.name||'')+(r.mobile||'')+(r.serial||'')).includes(norm(F.q)))).sort((a,b)=>(b.serial||0)-(a.serial||0));
+ const sum=L.reduce((s,r)=>{const c=kbCalc(r);s.n++;s.credit+=c.credit;s.total+=c.total;s.dry+=kbNum(r.dry);s.plasco+=kbNum(r.plasco);s.store+=kbNum(r.store);s.slips+=c.slips;return s},{n:0,credit:0,total:0,dry:0,plasco:0,store:0,slips:0});
+ const rows=L.slice(0,500).map(r=>{const c=kbCalc(r);return `<tr><td><b>${fa(kbSerial(r))}</b></td><td style="white-space:nowrap">${faTxt(r.jday||'')}<div class="hint" style="margin:0">${faTxt(r.jtime||'')}</div></td><td style="text-align:right"><b>${esc(r.name||'')}</b><div class="hint" style="margin:0;direction:ltr;text-align:right">${esc(faTxt(r.mobile||''))}</div></td><td>${fa(c.credit)}</td><td>${fa(c.total)}</td><td style="color:${c.rem<0?'var(--bad)':''}">${fa(c.rem)}</td><td>${c.st}</td><td><b>${fa(c.slips)}</b></td><td style="white-space:nowrap"><button class="btn sm" data-pr="${r.id}">🧾 فیش${r.rec_printed?' ('+fa(r.rec_printed)+')':''}</button> <button class="btn sm" data-pl="${r.id}" ${c.slips?'':'disabled'}>🎟 قرعه${r.lot_printed?' ('+fa(r.lot_printed)+')':''}</button> <button class="btn sec sm" data-ed="${r.id}">ویرایش</button> <button class="btn red sm" data-dl="${r.id}">حذف</button></td></tr>`});
+ const kpi=(t,v)=>`<div class="card" style="flex:1;min-width:140px"><div class="hint" style="margin:0">${t}</div><div style="font-weight:700">${v}</div></div>`;
+ return `<div class="card"><div class="row"><button class="btn" id="kbAdd">＋ فیش جدید</button><button class="btn sec sm" id="kbAllLot">🎟 چاپ همهٔ قرعه‌های این فهرست (${fa(sum.slips)})</button><button class="btn sec sm" id="kbX">⬇ اکسل</button><button class="btn sec sm" id="kbCfg">⚙ تنظیمات چاپ</button></div>
+ <div class="row"><div class="fld"><select id="kbDay"><option value="">همهٔ روزها</option>${[...new Set(days.concat([fmtD(todayJ())]))].sort().reverse().map(d=>`<option value="${d}" ${F.day===d?'selected':''}>${faTxt(d)}</option>`).join('')}</select></div><div class="fld" style="flex:2"><input id="kbQ" placeholder="جستجو: نام، موبایل یا شمارهٔ فیش" value="${esc(F.q)}"></div></div></div>
+ <div class="row">${kpi('تعداد فیش',fa(sum.n))}${kpi('جمع اعتبار',fa(sum.credit)+' ریال')}${kpi('جمع خرید',fa(sum.total)+' ریال')}${kpi('خشکبار / پلاسکو / فروشگاه',fa(sum.dry)+' / '+fa(sum.plasco)+' / '+fa(sum.store))}${kpi('برگهٔ قرعه',fa(sum.slips))}</div>
+ <div class="card"><div class="scroll"><table style="min-width:0"><tr><th>فیش</th><th>تاریخ / ساعت</th><th>مشتری</th><th>اعتبار</th><th>جمع خرید</th><th>مانده</th><th>وضعیت</th><th>قرعه</th><th>عملیات</th></tr>${rows.join('')||'<tr><td colspan="9" class="muted">فیشی ثبت نشده</td></tr>'}</table></div></div>`}
+function kbForm(r){
+ const isNew=!r;r=r||{name:'',mobile:'',credit:'',dry:'',dry_by:'',plasco:'',plasco_by:'',store:'',store_by:''};const C=kbCfg();
+ const booth=KB_BOOTH.map(([k,t])=>`<div class="row">${moneyIn('kb_'+k,'مبلغ '+t+' (ریال)',r[k]||'')}<div class="fld"><label for="kb_${k}_by">مسئول تأییدکنندهٔ ${t}</label><input id="kb_${k}_by" list="kbdl_${k}" value="${esc(r[k+'_by']||'')}" autocomplete="off"><datalist id="kbdl_${k}">${[...new Set(C.resp[k].concat(KB.rows.map(x=>x[k+'_by']).filter(Boolean)))].map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div></div>`).join('');
+ const m=modal(`<h2>${isNew?'ثبت فیش جدید':'ویرایش فیش شمارهٔ '+fa(kbSerial(r))}</h2><form id="kbf" autocomplete="off">
+ <div class="row">${input('kb_name','نام و نام خانوادگی',r.name)}${input('kb_mob','شمارهٔ موبایل',r.mobile||'','inputmode="tel" data-nodate="1"')}</div>
+ <div class="row">${moneyIn('kb_credit','مبلغ کل اعتبار (ریال)',r.credit||'')}</div>${booth}
+ <div class="card" id="kb_sum" style="margin:8px 0"></div>
+ <div class="row"><button class="btn" id="kb_save">${isNew?'ثبت و ادامه':'ذخیره'}</button><button type="button" class="btn sec" id="kb_c">انصراف</button></div></form>`);
+ const cur=()=>({credit:toNum($('#kb_credit',m).value)||0,dry:toNum($('#kb_dry',m).value)||0,plasco:toNum($('#kb_plasco',m).value)||0,store:toNum($('#kb_store',m).value)||0});
+ const upd=()=>{const c=kbCalc(cur());$('#kb_sum',m).innerHTML=`جمع خرید: <b>${fa(c.total)}</b> · مانده: <b style="color:${c.rem<0?'var(--bad)':''}">${fa(c.rem)}</b> · وضعیت: <b>${c.st}</b> · برگهٔ قرعه: <b>${fa(c.slips)}</b>`};
+ ['kb_credit','kb_dry','kb_plasco','kb_store'].forEach(i=>$('#'+i,m).addEventListener('input',upd));upd();
+ $('#kb_c',m).onclick=()=>m.close();
+ $('#kbf',m).onsubmit=async ev=>{ev.preventDefault();const name=$('#kb_name',m).value.trim(),mob=toEn($('#kb_mob',m).value).replace(/\s|-/g,''),c=cur();
+  if(!name)return note('نام را وارد کنید');if(!c.credit)return note('مبلغ کل اعتبار را وارد کنید');
+  if(mob&&!/^09\d{9}$/.test(mob)&&!confirm('شمارهٔ موبایل معتبر به نظر نمی‌رسد. با همین ذخیره شود؟'))return;
+  const tot=c.dry+c.plasco+c.store;if(tot>c.credit&&!confirm('جمع خرید ('+fa(tot)+') از اعتبار ('+fa(c.credit)+') بیشتر است. ذخیره شود؟'))return;
+  if(isNew&&mob&&KB.rows.some(x=>!x.del&&x.mobile===mob&&x.jday===fmtD(todayJ()))&&!confirm('برای این شماره امروز فیش ثبت شده است. فیش جدید هم ثبت شود؟'))return;
+  const rec={name,mobile:mob||null,credit:c.credit,dry:c.dry||null,dry_by:$('#kb_dry_by',m).value.trim()||null,plasco:c.plasco||null,plasco_by:$('#kb_plasco_by',m).value.trim()||null,store:c.store||null,store_by:$('#kb_store_by',m).value.trim()||null};
+  if(isNew){rec.jday=fmtD(todayJ());rec.jtime=nowHM();rec.created_by=(me&&me.name)||null}else rec.id=r.id;
+  $('#kb_save',m).disabled=true;
+  try{const sv=await DB.save('kb_receipts',rec);let row=r;if(isNew){row=sv;KB.rows.push(sv)}else Object.assign(r,sv||rec);m.close();render();if(isNew)kbAfter(row)}
+  catch(x){$('#kb_save',m).disabled=false;note('خطا: '+err(x),5000)}}}
+function kbAfter(r){const c=kbCalc(r);const m=modal(`<h2>✓ فیش شمارهٔ ${fa(kbSerial(r))} ثبت شد</h2><div class="muted">${esc(r.name)} — جمع خرید ${fa(c.total)} ریال — ${fa(c.slips)} برگهٔ قرعه</div><div class="row" style="margin-top:10px"><button class="btn" id="ka_r">🧾 چاپ فیش</button><button class="btn" id="ka_l" ${c.slips?'':'disabled'}>🎟 چاپ ${fa(c.slips)} برگهٔ قرعه</button><button class="btn sec" id="ka_c">بستن</button></div>`);
+ $('#ka_c',m).onclick=()=>m.close();$('#ka_r',m).onclick=()=>kbPrintReceipt(r);$('#ka_l',m).onclick=()=>kbPrintLottery([r])}
+const kbWin=(title,css,body)=>{const w=window.open('','_blank');if(!w){note('پنجرهٔ چاپ مسدود شد؛ اجازهٔ پاپ‌آپ بدهید',4000);return null}
+ w.document.write(`<!doctype html><html dir="rtl" lang="fa"><meta charset="utf-8"><title>${esc(title)}</title><style>*{box-sizing:border-box}body{font-family:Tahoma,Vazirmatn,sans-serif;margin:0;color:#000}${css}</style>${body}`);w.document.close();w.focus();setTimeout(()=>w.print(),350);return w};
+async function kbCount(r,f){try{const v=(+r[f]||0)+1;await DB.save('kb_receipts',{id:r.id,[f]:v});r[f]=v;render()}catch(e){}}
+function kbPrintReceipt(r){const C=kbCfg(),c=kbCalc(r);
+ const rows=KB_BOOTH.map(([k,t,l])=>`<tr><td style="text-align:right">${l}</td><td>${r[k]?fa(r[k]):'—'}</td><td>${esc(r[k+'_by']||'')}</td></tr>`).join('');
+ if(!kbWin('فیش '+kbSerial(r),`@page{size:80mm auto;margin:2mm}body{width:76mm;padding:2mm;font-size:12px}h1{font-size:14px;text-align:center;margin:0 0 6px}table{width:100%;border-collapse:collapse;margin:6px 0}th,td{border:1px solid #000;padding:3px;text-align:center;font-size:11px}.l{display:flex;justify-content:space-between;margin:2px 0}.f{text-align:center;font-size:10px;margin-top:8px}`,
+ `<h1>${esc(C.title)}</h1><div class="l"><span>شمارهٔ فیش: <b>${fa(kbSerial(r))}</b></span><span>ساعت: ${faTxt(r.jtime||'')}</span></div><div class="l"><span>تاریخ: ${faTxt(r.jday||'')}</span><span>موبایل: ${esc(faTxt(r.mobile||''))}</span></div><div class="l"><span>نام: <b>${esc(r.name||'')}</b></span></div><div class="l"><span>مبلغ کل اعتبار: <b>${fa(c.credit)}</b> ریال</span></div>
+ <table><tr><th>بخش خرید</th><th>مبلغ (ریال)</th><th>تأییدکننده</th></tr>${rows}</table><div class="l"><span>مانده اعتبار (ریال):</span><b>${fa(c.rem)}</b></div><div class="l" style="margin-top:14px"><span>تأیید نهایی صندوق: ..................................</span></div><div class="f">${esc(C.foot)}</div>`))return;kbCount(r,'rec_printed')}
+function kbPrintLottery(list){const C=kbCfg();const slips=[];list.forEach(r=>{const c=kbCalc(r);for(let i=1;i<=c.slips;i++)slips.push({r,c,i,n:c.slips})});
+ if(!slips.length)return note('برگهٔ قرعه‌ای برای چاپ نیست');if(slips.length>600&&!confirm(fa(slips.length)+' برگه چاپ می‌شود. ادامه می‌دهید؟'))return;
+ const per=16,pages=[];for(let i=0;i<slips.length;i+=per)pages.push(slips.slice(i,i+per));
+ const sl=s=>`<div class="s"><b>${esc(C.lotTitle)}</b><div class="u">${esc(C.lotSub)}</div><div>اسم و فامیل: <b>${esc(s.r.name||'')}</b></div><div>شماره موبایل: <b style="direction:ltr;unicode-bidi:embed">${esc(faTxt(s.r.mobile||''))}</b></div><div>تاریخ خرید: <b>${faTxt(s.r.jday||'')}</b></div><div>مبلغ خرید به تومان: <b>${fa(Math.round(s.c.total/10))}</b></div><div class="n">فیش ${fa(kbSerial(s.r))} · برگه ${fa(s.i)} از ${fa(s.n)}</div></div>`;
+ if(!kbWin('برگه‌های قرعه‌کشی',`@page{size:A4;margin:8mm}.pg{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:34mm;gap:0;page-break-after:always}.pg:last-child{page-break-after:auto}.s{border:1px dashed #555;padding:2mm 4mm;font-size:11px;line-height:1.55;overflow:hidden}.s b:first-child{font-size:12px;display:block;text-align:center}.u{text-align:center;font-size:10px;margin-bottom:2px}.n{font-size:8px;color:#444;text-align:left}`,pages.map(p=>`<div class="pg">${p.map(sl).join('')}</div>`).join('')))return;
+ const seen=new Set();list.forEach(r=>{if(!seen.has(r.id)){seen.add(r.id);kbCount(r,'lot_printed')}})}
+function kbSettings(){const C=kbCfg();const m=modal(`<h2>⚙ تنظیمات فیش و قرعه‌کشی</h2><div class="row">${moneyIn('kc_unit','هر چند ریال خرید = یک برگهٔ قرعه',C.unit)}</div><div class="row">${input('kc_t','عنوان فیش',C.title)}</div><div class="row">${input('kc_lt','عنوان برگهٔ قرعه',C.lotTitle)}${input('kc_ls','زیرعنوان برگهٔ قرعه',C.lotSub)}</div><div class="row">${input('kc_f','متن پایین فیش',C.foot)}</div>${KB_BOOTH.map(([k,t])=>`<div class="fld"><label>فهرست مسئولان ${t} (هر نفر در یک خط)</label><textarea id="kc_r_${k}" rows="3">${esc(C.resp[k].join('\n'))}</textarea></div>`).join('')}<div class="row" style="margin-top:10px"><button class="btn" id="kc_s">ذخیره</button><button class="btn sec" id="kc_c">انصراف</button></div>`);
+ $('#kc_c',m).onclick=()=>m.close();$('#kc_s',m).onclick=async()=>{const cfg={unit:toNum($('#kc_unit',m).value)||10000000,title:$('#kc_t',m).value.trim()||C.title,lotTitle:$('#kc_lt',m).value.trim()||C.lotTitle,lotSub:$('#kc_ls',m).value.trim(),foot:$('#kc_f',m).value.trim(),resp:{}};
+  KB_BOOTH.forEach(([k])=>{cfg.resp[k]=$('#kc_r_'+k,m).value.split('\n').map(x=>x.trim()).filter(Boolean)});
+  try{await metaSave('kb_cfg',cfg);KB.cfg=cfg;m.close();note('ذخیره شد ✓');render()}catch(e){note('خطا: '+err(e))}}}
+function bindKb(){
+ const rt=$('#kbRetry');if(rt)rt.onclick=()=>{KB.failed=null;render()};if(!KB.loaded)return;const F=KB.f;
+ $('#kbAdd').onclick=()=>kbForm();$('#kbCfg').onclick=kbSettings;
+ $('#kbDay').onchange=e=>{F.day=e.target.value;render()};$('#kbQ').onchange=e=>{F.q=e.target.value;render()};
+ const get=id=>KB.rows.find(x=>String(x.id)===String(id));
+ $$('[data-ed]').forEach(b=>b.onclick=()=>kbForm(get(b.dataset.ed)));
+ $$('[data-pr]').forEach(b=>b.onclick=()=>kbPrintReceipt(get(b.dataset.pr)));
+ $$('[data-pl]').forEach(b=>b.onclick=()=>kbPrintLottery([get(b.dataset.pl)]));
+ $$('[data-dl]').forEach(b=>b.onclick=async()=>{const r=get(b.dataset.dl);if(!confirm('فیش شمارهٔ '+kbSerial(r)+' ('+r.name+') حذف شود؟'))return;try{await DB.save('kb_receipts',{id:r.id,del:true});r.del=true;render()}catch(e){note('خطا: '+err(e))}});
+ $('#kbAllLot').onclick=()=>{const L=kbLive().filter(r=>(!F.day||r.jday===F.day)&&(!F.q||norm((r.name||'')+(r.mobile||'')+(r.serial||'')).includes(norm(F.q)))).sort((a,b)=>(a.serial||0)-(b.serial||0));kbPrintLottery(L)};
+ $('#kbX').onclick=()=>{const L=kbLive().filter(r=>!F.day||r.jday===F.day).sort((a,b)=>(a.serial||0)-(b.serial||0));
+  xfDlBlob('کالا-برگ'+(F.day?'-'+F.day.replace(/\//g,'-'):'')+'.xlsx',buildXlsx([{name:'ثبت مشتریان',rows:[['شماره فیش','تاریخ ثبت','ساعت ثبت','نام و نام خانوادگی','شماره موبایل','مبلغ کل اعتبار (ریال)','مبلغ خشکبار (ریال)','مسئول خشکبار','مبلغ پلاسکو (ریال)','مسئول پلاسکو','مبلغ فروشگاه (ریال)','مسئول فروشگاه','جمع خرید (ریال)','مانده اعتبار (ریال)','وضعیت','برگهٔ قرعه']].concat(L.map(r=>{const c=kbCalc(r);return[r.serial,r.jday,r.jtime,r.name,r.mobile||'',c.credit,kbNum(r.dry),r.dry_by||'',kbNum(r.plasco),r.plasco_by||'',kbNum(r.store),r.store_by||'',c.total,c.rem,c.st,c.slips]}))}]))}}
+
+/* ================= برنامهٔ هفتگی و شیفت‌بندی ================= */
+const SH={loaded:false,loading:false,failed:null,cfg:null,weeks:{},wk:null};
+const shCfgDef=()=>({people:{},presets:['10-15','14-22','10-22','9-17']});
+const shCfg=()=>{const d=shCfgDef(),c=SH.cfg||{};return{people:Object.assign({},c.people||{}),presets:Array.isArray(c.presets)&&c.presets.length?c.presets:d.presets}};
+const shPerm=(id,k)=>{const p=shCfg().people[id];return p&&p[k]!=null?!!p[k]:true};
+async function shLoad(){const r=await sb('/rest/v1/ord_meta?key=like.shift*&select=*',{auth:true})||[];r.forEach(x=>{if(x.key==='shift_cfg')SH.cfg=x.value;else if(/^shift:/.test(x.key))SH.weeks[x.key.slice(6)]=(x.value&&x.value.cells)?x.value:{cells:{}}});SH.loaded=true}
+function shEnsure(){if(SH.loaded||SH.loading||SH.failed)return;SH.loading=true;shLoad().then(()=>{SH.loading=false;render()}).catch(e=>{SH.loading=false;SH.failed=err(e);render()})}
+const shSat=o=>{const w=JC.wdJs(o.y,o.m,o.d);return j2d(o.y,o.m,o.d)-((w+1)%7)};   /* شمارهٔ روز شنبهٔ همان هفته */
+function shParse(txt){const t=toEn(txt||'').replace(/[–—‑]/g,'-').replace(/\s*(تا|الی|to)\s*/gi,'-');const re=/(\d{1,2})(?::(\d{2}))?\s*-\s*(\d{1,2})(?::(\d{2}))?/g;const rg=[];let m;
+ while((m=re.exec(t))){const a=(+m[1])*60+(+(m[2]||0));let b=(+m[3])*60+(+(m[4]||0));if(+m[1]>24||+m[3]>24)continue;if(b<=a)b+=1440;rg.push([a,b])}
+ const rest=t.replace(re,' ').replace(/[،,;\/\\|]|(^|\s)و(\s|$)/g,' ').replace(/\s+/g,' ').trim();return{rg,rest}}
+const shHM=n=>{n=n%1440;const h=Math.floor(n/60),m=n%60;return m?h+':'+pad(m):String(h)};
+function shNorm(txt){const p=shParse(txt);const a=p.rg.map(([x,y])=>shHM(x)+'-'+shHM(y)).join('، ');return (a+(a&&p.rest?' ':'')+p.rest).trim()}
+const shShow=s=>faTxt(String(s||'').replace(/-/g,'–'));
+const shMin=txt=>shParse(txt).rg.reduce((s,[a,b])=>s+(b-a),0);
+const shHrs=min=>min?faTxt((Math.round(min/6)/10).toString().replace('.',',')):'—';
+const shWeek=()=>{const k=SH.wk;const t=todayJ();const sat=k==null?shSat(t):k;SH.wk=sat;return{sat,key:String(keyOf(d2j(sat))),days:[...Array(7)].map((_,i)=>{const d=d2j(sat+i);return{i,d,wd:JC.WD[JC.wdJs(d.y,d.m,d.d)],hol:JC.holiday(d.y,d.m,d.d)||(JC.isFriday(d.y,d.m,d.d)?'جمعه':'')}})}};
+function viewShift(){
+ if(SH.failed)return `<div class="card"><p>${esc(SH.failed)}</p><button class="btn block" id="shRetry">تلاش دوباره</button></div>`;
+ if(!S.hrLoaded){if(S.hrFailed)return `<div class="card"><p>${esc(S.hrFailed)}</p></div>`;ensureHr();return '<p class="muted">در حال بارگذاری…</p>'}
+ if(!SH.loaded){shEnsure();return '<p class="muted">در حال بارگذاری…</p>'}
+ const W=shWeek(),cells=(SH.weeks[W.key]||{cells:{}}).cells,all=activePeople(),ppl=all.filter(p=>shPerm(p.id,'show')),C=shCfg();
+ const head=`<tr><th style="position:sticky;right:0;min-width:84px">روز / تاریخ</th>${ppl.map(p=>`<th>${esc(p.name)}</th>`).join('')}</tr>`;
+ const body=W.days.map(x=>`<tr style="${x.hol?'background:rgba(220,0,0,.07)':''}"><td style="text-align:right;position:sticky;right:0;background:var(--card,#fff);min-width:84px;max-width:110px"><b>${x.wd}</b><div class="hint" style="margin:0;white-space:normal">${faTxt(fmtD(x.d))}${x.hol?' · '+esc(x.hol):''}</div></td>${ppl.map(p=>{const k=p.id+'|'+x.i,ed=shPerm(p.id,'edit');return `<td><input class="shc" data-c="${esc(k)}" list="shdl" value="${esc(shShow(cells[k]||''))}" ${ed?'':'disabled'} style="min-width:74px;width:74px;padding:6px 2px;text-align:center;font-size:13px"></td>`}).join('')}</tr>`).join('');
+ const foot=`<tr style="font-weight:700"><td>جمع ساعت</td>${ppl.map(p=>`<td data-tot="${esc(p.id)}">${shHrs(W.days.reduce((s,x)=>s+shMin(cells[p.id+'|'+x.i]),0))}</td>`).join('')}</tr>`;
+ const a=W.days[0].d,b=W.days[6].d;
+ const perm=all.map(p=>`<tr><td style="text-align:right"><b>${esc(p.name)}</b></td>${[['show'],['edit'],['out']].map(([k])=>`<td><input type="checkbox" data-pm="${esc(p.id)}|${k}" ${shPerm(p.id,k)?'checked':''}></td>`).join('')}</tr>`).join('');
+ return `<div class="card"><div class="row" style="justify-content:space-between"><div class="chips"><button class="chip" id="shPrev">‹ هفتهٔ قبل</button><button class="chip" id="shNow">این هفته</button><button class="chip" id="shNext">هفتهٔ بعد ›</button></div><b>${faTxt(fmtD(a))} تا ${faTxt(fmtD(b))}</b></div>
+ <div class="hint">در هر خانه بازهٔ ساعت بنویسید، مثلاً <b>۱۰ تا ۱۵</b> یا <b>10-15</b>؛ برای چند شیفت با «،» یا «و» جدا کنید: <b>۱۰-۱۵ و ۱۸-۲۲</b>. خانهٔ خالی یعنی استراحت. متن دیگر (مثل «مرخصی») هم ثبت می‌شود. ذخیره خودکار است.</div>
+ <div class="scroll"><table style="min-width:0">${head}${body}${foot}</table></div><datalist id="shdl">${C.presets.map(x=>`<option value="${esc(shShow(x))}">`).join('')}</datalist>
+ <div class="row" style="margin-top:8px"><button class="btn sec sm" id="shCopy">📋 کپی از هفتهٔ قبل</button><button class="btn sec sm" id="shClr">🗑 پاک‌کردن هفته</button><button class="btn sm" id="shPrint">🖨 چاپ</button><button class="btn sec sm" id="shX">⬇ اکسل</button><button class="btn sec sm" id="shMsg">✉ پیام هر نفر</button></div></div>
+ <details class="card"><summary><b>🔐 دسترسی‌ها و تنظیمات</b></summary><div class="hint">برای هر نفر تیک بزنید: «نمایش» = ستونش در جدول باشد · «ویرایش» = خانه‌هایش قابل تغییر باشد (قفل با برداشتن تیک) · «چاپ و پیام» = در چاپ، اکسل و پیام‌ها بیاید.</div>
+ <div class="scroll"><table style="min-width:0"><tr><th>نفر</th><th>نمایش در جدول</th><th>قابل ویرایش</th><th>چاپ و پیام</th></tr>${perm}</table></div>
+ <div class="fld"><label>پیشنهادهای سریع ساعت (هر مورد در یک خط)</label><textarea id="shPre" rows="3">${esc(C.presets.join('\n'))}</textarea></div><button class="btn sm" id="shPreS">ذخیرهٔ پیشنهادها</button></details>`}
+async function shSaveWeek(){const W=shWeek();await metaSave('shift:'+W.key,SH.weeks[W.key]||{cells:{}})}
+async function shSaveCfg(){await metaSave('shift_cfg',SH.cfg||shCfgDef())}
+function shTable(out){const W=shWeek(),cells=(SH.weeks[W.key]||{cells:{}}).cells;const ppl=activePeople().filter(p=>shPerm(p.id,out?'out':'show'));return{W,ppl,cells,rows:W.days.map(x=>[x.wd+' '+fmtD(x.d)+(x.hol?' ('+x.hol+')':'')].concat(ppl.map(p=>shNorm(cells[p.id+'|'+x.i]||''))))}}
+function bindShift(){
+ const rt=$('#shRetry');if(rt)rt.onclick=()=>{SH.failed=null;render()};if(!SH.loaded||!$('#shPrev'))return;
+ const mv=k=>{SH.wk=shWeek().sat+k;render()};$('#shPrev').onclick=()=>mv(-7);$('#shNext').onclick=()=>mv(7);$('#shNow').onclick=()=>{SH.wk=null;render()};
+ $$('.shc').forEach(inp=>inp.onchange=async()=>{const W=shWeek();const wk=SH.weeks[W.key]=SH.weeks[W.key]||{cells:{}};const v=shNorm(inp.value);if(v)wk.cells[inp.dataset.c]=v;else delete wk.cells[inp.dataset.c];inp.value=shShow(v);
+  const pid=inp.dataset.c.split('|')[0],tot=$$('[data-tot]').find(x=>x.dataset.tot===pid);if(tot)tot.textContent=shHrs(W.days.reduce((s,x)=>s+shMin(wk.cells[pid+'|'+x.i]),0));
+  inp.style.outline='2px solid #e0a800';try{await shSaveWeek();inp.style.outline='2px solid #2b8a3e';setTimeout(()=>inp.style.outline='',900)}catch(e){inp.style.outline='2px solid #d00';note('ذخیره نشد: '+err(e))}});
+ $('#shCopy').onclick=async()=>{const W=shWeek(),pw=SH.weeks[String(keyOf(d2j(W.sat-7)))];if(!pw||!Object.keys(pw.cells).length)return note('هفتهٔ قبل برنامه‌ای ندارد');const cur=SH.weeks[W.key];if(cur&&Object.keys(cur.cells).length&&!confirm('برنامهٔ این هفته جایگزین شود؟'))return;SH.weeks[W.key]={cells:Object.assign({},pw.cells)};try{await shSaveWeek();render()}catch(e){note('خطا: '+err(e))}};
+ $('#shClr').onclick=async()=>{if(!confirm('برنامهٔ این هفته پاک شود؟'))return;const W=shWeek();SH.weeks[W.key]={cells:{}};try{await shSaveWeek();render()}catch(e){note('خطا: '+err(e))}};
+ $('#shPrint').onclick=()=>{const T=shTable(true),a=T.W.days[0].d,b=T.W.days[6].d;kbWin('برنامه شیفت',`@page{size:A4 landscape;margin:10mm}body{padding:8px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #444;padding:8px 6px;text-align:center;font-size:13px}th{background:#eee}h2{font-size:16px;text-align:center}.s{background:#fdeaea}`,`<h2>برنامهٔ شیفت هفتگی افق پلاس — ${faTxt(fmtD(a))} تا ${faTxt(fmtD(b))}</h2><table><tr><th>روز / تاریخ</th>${T.ppl.map(p=>`<th>${esc(p.name)}</th>`).join('')}</tr>${T.W.days.map((x,i)=>`<tr class="${x.hol?'s':''}"><td><b>${x.wd}</b><br>${faTxt(fmtD(x.d))}${x.hol?'<br>'+esc(x.hol):''}</td>${T.ppl.map(p=>`<td>${esc(shShow(T.cells[p.id+'|'+i]||''))||'—'}</td>`).join('')}</tr>`).join('')}<tr><th>جمع ساعت</th>${T.ppl.map(p=>`<th>${shHrs(T.W.days.reduce((s,x)=>s+shMin(T.cells[p.id+'|'+x.i]),0))}</th>`).join('')}</tr></table>`)};
+ $('#shX').onclick=()=>{const T=shTable(true);xfDlBlob('برنامه-شیفت-'+T.W.key+'.xlsx',buildXlsx([{name:'شیفت هفتگی',rows:[['روز / تاریخ'].concat(T.ppl.map(p=>p.name))].concat(T.rows)}]))};
+ $('#shMsg').onclick=()=>{const T=shTable(true),a=T.W.days[0].d,b=T.W.days[6].d;
+  const msgs=T.ppl.map(p=>{const L=T.W.days.map((x,i)=>{const v=shNorm(T.cells[p.id+'|'+i]||'');return v?x.wd+' '+faTxt(fmtD(x.d))+': '+shShow(v):''}).filter(Boolean);return{p,t:`سلام ${p.name}\nبرنامهٔ شیفت هفتهٔ ${faTxt(fmtD(a))} تا ${faTxt(fmtD(b))}:\n${L.join('\n')||'این هفته شیفتی ثبت نشده'}`}});
+  const m=modal(`<h2>پیام هر نفر</h2>${msgs.map((x,i)=>`<div class="card"><b>${esc(x.p.name)}</b><pre style="white-space:pre-wrap;margin:6px 0">${esc(x.t)}</pre><button class="btn sm" data-cp="${i}">کپی</button></div>`).join('')||'<p class="muted">کسی انتخاب نشده</p>'}<button class="btn sec" id="ms_c">بستن</button>`);
+  $('#ms_c',m).onclick=()=>m.close();$$('[data-cp]',m).forEach(b=>b.onclick=()=>{const t=msgs[+b.dataset.cp].t;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>note('کپی شد ✓'),()=>{const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');note('کپی شد ✓')}catch(e){}ta.remove()})})};
+ $$('[data-pm]').forEach(c=>c.onchange=async()=>{const [id,k]=c.dataset.pm.split('|');const cfg=shCfg();cfg.people[id]=Object.assign({},cfg.people[id]||{},{[k]:c.checked});SH.cfg=cfg;try{await shSaveCfg();render()}catch(e){note('خطا: '+err(e))}});
+ $('#shPreS').onclick=async()=>{const cfg=shCfg();cfg.presets=$('#shPre').value.split('\n').map(x=>shNorm(x)||x.trim()).filter(Boolean);SH.cfg=cfg;try{await shSaveCfg();note('ذخیره شد ✓');render()}catch(e){note('خطا: '+err(e))}}}
+const KBS_V={'sales.kb':viewKb,'hr.shift':viewShift},KBS_B={'sales.kb':bindKb,'hr.shift':bindShift};
 
 return {role:()=>role,punch:punchDo,punchSet:punchSet,punchView,perms,ownerView,clerkView,clerkLogin,bind,reset,boot,retry,refresh,sec:secGo,sub:subGo,newOrder:()=>openOrder(),afterLogin:async()=>{role=null;S.loaded=false;S.failed=null;await loadMe()}};
 })();
