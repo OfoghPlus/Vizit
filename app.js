@@ -1571,7 +1571,7 @@ async function loadAll(){loadProductGroups();
  const mg=isMgr(),inf=has('info'),fin=has('finance')||has('dash')||has('mfin');
  const [o,c,ch,st,sm,om]=await Promise.all([DB.all('ord_orders'),inf?DB.all('ord_companies').catch(()=>DB.all('ord_company_lookup')):DB.all('ord_company_lookup'),fin?DB.all('ord_cheques'):[],mg?DB.all('ord_staff'):[],inf?DB.all('ord_company_submissions').catch(()=>[]):[],sb('/rest/v1/ord_meta?key=like.oret:*&select=*',{auth:true}).catch(()=>[])]);
  S.oret={};(om||[]).forEach(r=>{if(r&&r.key&&r.value&&Array.isArray(r.value.items))S.oret[r.key.slice(5)]=r.value.items});
- S.orders=o;S.companies=c;S.cheques=ch;S.staff=st;S.subm=sm;decorate();S.loaded=true;S.syncAt=new Date();fireNotify();autoBackup();noteStart();settleLoad();if(catAvail())IDB.get('catalog').then(c=>{if(c&&c.rows&&c.rows.length&&!S.cat.rows.length){S.cat=c;S.catLoaded=true}})}
+ S.orders=o;S.companies=c;S.cheques=ch;S.staff=st;S.subm=sm;decorate();S.loaded=true;S.syncAt=new Date();fireNotify();noteStart();settleLoad();if(catAvail())IDB.get('catalog').then(c=>{if(c&&c.rows&&c.rows.length&&!S.cat.rows.length){S.cat=c;S.catLoaded=true}})}
 function ensureData(){if(S.loaded||S.loading||S.failed)return;S.loading=true;loadAll().then(()=>{S.loading=false;render()}).catch(e=>{S.loading=false;S.failed=err(e);render()})}
 async function reload(){try{await loadAll();render()}catch(e){note('خطا در دریافت اطلاعات: '+err(e))}}
 const retry=()=>{S.failed=null;S.loaded=false;render()};
@@ -1593,21 +1593,46 @@ const SEC={dash:['داشبورد',[['reports','گزارش‌ها'],['liquid','ن
  store:['فروشگاه آنلاین',[['admin','مدیریت فروشگاه']]],
  links:['لینک‌ها و دسترسی‌ها',[['all','همه لینک‌ها']]],
  acct:['حساب من',[['main','حساب من']]]};
+/* منوی اصلی ۱۰ بخشی: هر گروه چند بخش داخلی (SEC) را کنار هم نشان می‌دهد؛ دسترسی‌ها همان قبلی است */
+const GRPS=[
+ ['dash','📊 داشبورد',[['dash',['reports','notes']]]],
+ ['orders','🛒 سفارشات',[['orders'],['sales',['settle']]]],
+ ['fin','💰 مالی و حسابداری',[['finance'],['dash',['liquid','daily']],['acc']]],
+ ['sales','🧾 فروش',[['sales',['entry','import','table','charts','methods']]]],
+ ['cust','🎟 مشتریان و قرعه',[['sales',['kb','lot','cust','inv']]]],
+ ['goods','🏪 کالا و فروشگاه',[['catalog'],['store'],['shop']]],
+ ['co','🚚 شرکت‌ها و ویزیتور',[['visitor'],['info']]],
+ ['hr','⏱ حضور و حقوق',[['hr']]],
+ ['set','⚙️ تنظیمات',[['settings'],['links'],['acct']]],
+ ['mfin','📒 مالی محمد',[['mfin']]]];
+const SUBL={'sales.settle':'انواع تسویه سفارش','sales.methods':'روش‌های دریافت فروش (کارت‌خوان‌ها)','finance.cash':'جدول نقد و چک (تاریخ خرید)','dash.daily':'جدول روزبه‌روز (تاریخ ارسال)','dash.liquid':'نقدینگی و چک شرکت‌ها','catalog.import':'ورود اکسل کالا','sales.import':'ورود اکسل فروش','sales.table':'جدول فروش','orders.table':'جدول سفارش','acc.set':'تنظیمات حسابداری','store.admin':'مدیریت فروشگاه آنلاین','shop.edit':'ویرایش صفحه مشتری','shop.preview':'پیش‌نمایش و انتشار صفحه','shop.messages':'پیام‌های مشتریان','links.all':'لینک‌ها و دسترسی‌ها','acct.main':'حساب من','settings.tools':'تنظیمات ابزار و پشتیبان','mfin.dash':'داشبورد محمد','mfin.orders':'سفارشات محمد','info.companies':'شرکت‌ها','catalog.list':'جدول کالا'};
+function grpList(){
+ const al=allowed();
+ return GRPS.map(([id,label,parts])=>{const items=[];
+  parts.forEach(([sec,only])=>{if(!al.includes(sec)||!SEC[sec])return;
+   let subs=SEC[sec][1].filter(x=>(!only||only.includes(x[0]))&&subOk(sec,x[0]));
+   subs.forEach(x=>items.push({sec,sub:x[0],label:SUBL[sec+'.'+x[0]]||x[1],first:subs[0]===x&&items.length>0}))});
+  return {id,label,items}}).filter(g=>g.items.length)}
+S.grpLast=S.grpLast||{};
+const grpGo=id=>{const g=grpList().find(x=>x.id===id);if(!g)return;const l=S.grpLast[id];const it=(l&&g.items.find(i=>i.sec===l.sec&&i.sub===l.sub))||g.items[0];S.sec=it.sec;S.subs[it.sec]=it.sub;S.limit=0;render();window.scrollTo(0,0)};
+const itemGo=(sec,sub)=>{S.sec=sec;S.subs[sec]=sub;S.limit=0;const g=grpList().find(x=>x.items.some(i=>i.sec===sec&&i.sub===sub));if(g)S.grpLast[g.id]={sec,sub};render();window.scrollTo(0,0)};
 const secOk=k=>k==='catalog'?(has('catalog')||has('catalog_edit')):has(k);
 const allowed=()=>{const a=allowed0();return (isMgr()||has('mfin'))?a.slice(0,a.indexOf('acct')<0?a.length:a.indexOf('acct')).concat(['mfin'],a.indexOf('acct')<0?[]:['acct']):a};
 const allowed0=()=>isMgr()?['dash','visitor','orders','finance','acc','sales','catalog','hr','info','store','shop','links','settings']:['orders'].concat(['dash','finance','sales','catalog','hr','info','store'].filter(secOk),['acct']);
 function shell(){
- const al=allowed();if(!al.includes(S.sec))S.sec=al.includes('orders')?'orders':al[0];
+const al=allowed();if(!al.includes(S.sec))S.sec=al.includes('orders')?'orders':al[0];
+ const grps=grpList();let cur=grps.find(g=>g.items.some(i=>i.sec===S.sec&&i.sub===S.subs[S.sec]))||grps.find(g=>g.items.some(i=>i.sec===S.sec));if(!cur&&grps.length){cur=grps[0];S.sec=cur.items[0].sec;S.subs[S.sec]=cur.items[0].sub}
  const subs0=SEC[S.sec][1].filter(x=>subOk(S.sec,x[0]));const subs=subs0.length?subs0:SEC[S.sec][1];let sub=S.subs[S.sec]||subs[0][0];if(!subs.some(x=>x[0]===sub))sub=subs[0][0];S.subs[S.sec]=sub;
- const nav=`<div class="ord-root" data-v="nav"><div class="tabs">${al.map(k=>`<button class="${S.sec===k?'on':''}" onclick="ORD.sec('${k}')">${SEC[k][0]}${k==='info'&&isMgr()&&pendingN()?' •':''}</button>`).join('')}</div>
-  <div class="row subbar">${subs.length>1?subs.map(x=>`<button class="chip ${sub===x[0]?'on':''}" onclick="ORD.sub('${x[0]}')">${x[1]}${x[0]==='requests'&&pendingN()?' ('+fa(pendingN())+')':''}</button>`).join(''):''}<button class="chip refresh" onclick="ORD.refresh()">🔄 بروزرسانی</button></div></div>`;
+ if(cur)S.grpLast[cur.id]={sec:S.sec,sub};
+ const nav=`<div class="ord-root" data-v="nav"><div class="tabs gtabs">${grps.map(g=>`<button class="${cur&&cur.id===g.id?'on':''}" data-g="${g.id}" onclick="ORD.grp('${g.id}')">${g.label}${g.id==='co'&&isMgr()&&pendingN()?' •':''}</button>`).join('')}</div>
+  <div class="row subbar">${cur&&cur.items.length>1?cur.items.map(x=>`${x.first?'<span class="sbsep"></span>':''}<button class="chip ${S.sec===x.sec&&sub===x.sub?'on':''}" onclick="ORD.item('${x.sec}','${x.sub}')">${x.label}${x.sub==='requests'&&pendingN()?' ('+fa(pendingN())+')':''}</button>`).join(''):''}<button class="chip refresh" onclick="ORD.refresh()">🔄 بروزرسانی</button></div></div>`;
  return nav+body(sub)}
 function body(sub){
  if(S.sec==='visitor')return ({days:daysTab,plan:planTab,table:schedTab,invites:invitesTab,bookings:bookingsTab}[sub])();
  if(S.sec==='shop')return SHOP.admin(sub);
  if(S.sec==='links')return viewLinks();
  if(S.sec==='store')return storeFrame();
- if(S.sec==='settings'&&sub==='tools')return settingsTab()+wrap(viewTools()+exportCard()+backupCard(),'settings.tools');
+ if(S.sec==='settings'&&sub==='tools')return settingsTab()+wrap(viewTools()+exportCard(),'settings.tools');
  if(S.sec==='hr'){if(S.hrFailed)return wrap(`<div class="card"><p>${esc(S.hrFailed)}</p><p class="muted">اسکریپت پایگاه داده (supabase_schema.sql) را دوباره اجرا کنید تا جدول‌های حضور و حقوق ساخته شوند.</p><button class="btn block" onclick="ORD.refresh()">تلاش دوباره</button></div>`,'err');if(!S.hrLoaded){ensureHr();return '<p class="muted">در حال بارگذاری…</p>'}}
 
  if(S.sec==='sales'){if(S.salesFailed)return wrap(`<div class="card"><p>${esc(S.salesFailed)}</p><p class="muted">اسکریپت پایگاه داده (supabase_schema.sql) را دوباره اجرا کنید.</p><button class="btn block" onclick="ORD.refresh()">تلاش دوباره</button></div>`,'err');if(!S.salesLoaded){ensureSales();return '<p class="muted">در حال بارگذاری…</p>'}}
@@ -1641,7 +1666,7 @@ async function clerkLogin(){
 function bind(){
  const app=document.getElementById('app');const roots=app.querySelectorAll('.ord-root[data-v]');app.classList.toggle('wide',roots.length>0&&![...roots].every(r=>r.dataset.v==='login'));
  const c=[...roots].find(r=>!['nav','login','err'].includes(r.dataset.v));if(!c||!S.loaded)return;
- const f={'mfin.dash':mfBindDash,'mfin.orders':mfBindOrd,'mfin.chq':mfBindChq,'mfin.cash':mfBindCash,'mfin.rem':bindNotes,'sales.settle':bindSettle,'dash.notes':bindNotes,'dash.reports':bindReports,'dash.daily':bindDaily,'dash.liquid':bindLiquid,'orders.list':bindOrders,'orders.table':bindOrders,'finance.cheques':bindChq,'finance.growth':bindGrowth,'finance.cash':bindCash,'finance.accounts':bindAccounts,'finance.profit':bindProfit,'sales.entry':bindSalesEntry,'sales.import':bindSalesImport,'sales.table':bindSalesTable,'sales.charts':bindSalesCharts,'sales.methods':bindSalesMethods,'catalog.list':bindCatalog,'catalog.import':bindCatImport,'catalog.returns':bindRetList,'orders.qr':bindQr,'hr.log':bindHrLog,'hr.sheet':bindHrSheet,'hr.pay':bindHrPay,'hr.slip':bindHrSlip,'catalog.groups':bindGroups,'hr.people':bindHrPeople,'hr.hol':bindHrHol,'info.companies':bindComp,'info.requests':bindReq,'settings.users':bindUsers,'settings.tools':()=>{bindTools();bindBackups();bindExport()},'acct.main':bindAcct}[c.dataset.v]||ACC_B[c.dataset.v]||KBS_B[c.dataset.v];if(f)f()}
+ const f={'mfin.dash':mfBindDash,'mfin.orders':mfBindOrd,'mfin.chq':mfBindChq,'mfin.cash':mfBindCash,'mfin.rem':bindNotes,'sales.settle':bindSettle,'dash.notes':bindNotes,'dash.reports':bindReports,'dash.daily':bindDaily,'dash.liquid':bindLiquid,'orders.list':bindOrders,'orders.table':bindOrders,'finance.cheques':bindChq,'finance.growth':bindGrowth,'finance.cash':bindCash,'finance.accounts':bindAccounts,'finance.profit':bindProfit,'sales.entry':bindSalesEntry,'sales.import':bindSalesImport,'sales.table':bindSalesTable,'sales.charts':bindSalesCharts,'sales.methods':bindSalesMethods,'catalog.list':bindCatalog,'catalog.import':bindCatImport,'catalog.returns':bindRetList,'orders.qr':bindQr,'hr.log':bindHrLog,'hr.sheet':bindHrSheet,'hr.pay':bindHrPay,'hr.slip':bindHrSlip,'catalog.groups':bindGroups,'hr.people':bindHrPeople,'hr.hol':bindHrHol,'info.companies':bindComp,'info.requests':bindReq,'settings.users':bindUsers,'settings.tools':()=>{bindTools();bindExport()},'acct.main':bindAcct}[c.dataset.v]||ACC_B[c.dataset.v]||KBS_B[c.dataset.v];if(f)f()}
 function reset(){try{LT.loaded=false;LT.rows=[];LT.cfg=null;LT.failed=null;KB.loaded=false;KB.rows=[];KB.cfg=null;KB.failed=null;SH.loaded=false;SH.weeks={};SH.cfg=null;SH.failed=null;ACC.loaded=false;ACC.failed=null;ACC.loading=false;ACC.acc=[];ACC.ent=[];ACC.rec=[];ACC.cfg=null}catch(e){}role=null;me=null;roleLoading=false;setupNeeded=false;Object.assign(S,{orders:[],companies:[],cheques:[],staff:[],subm:[],hr:null,hrLoaded:false,hrFailed:null,sales:[],salesLoaded:false,salesFailed:null,cat:{cols:[],rows:[],meta:null},catLoaded:false,catFailed:null,loaded:false,loading:false,failed:null,sec:'dash'})}
 const secGo=k=>{S.sec=k;render();window.scrollTo(0,0)};
 const subGo=k=>{S.subs[S.sec]=k;S.limit=0;render()};
@@ -2602,13 +2627,6 @@ function openSlips(list){const mo=hrMonth();const m=modal(`<div class="noprint r
 function bindSlips(){$$('[data-slip]').forEach(b=>b.onclick=()=>openSlips([hrS().people.find(x=>x.id===b.dataset.slip)]));const a=$('#hpSlips');if(a)a.onclick=()=>openSlips(activePeople())}
 
 /* ---------- پشتیبان‌های خودکار سرور ---------- */
-const backupCard=()=>`<div class="card"><h2>پشتیبان‌های خودکار (روی سرور)</h2><p class="muted">هر روز، اولین بار که مدیر برنامه را باز می‌کند، یک نسخه کامل از داده‌ها در خود پایگاه داده ذخیره می‌شود (پشتیبان هفتگی سرور هم اگر فعال باشد ادامه دارد). تعداد نسخه‌های نگهداری‌شده را خود تابع سرور تعیین می‌کند. اگر زمان‌بندی در Supabase فعال نبود، با دکمه زیر دستی بسازید.</p><div class="row"><button class="btn" id="bkNow">ساخت پشتیبان همین حالا</button></div><div id="bkList" class="hint">در حال بارگذاری…</div></div>`;
-async function loadBackups(){const el=$('#bkList');if(!el)return;
- try{const a=await sb('/rest/v1/ord_backups?select=id,created_at,note&order=created_at.desc&limit=12',{auth:true});
-  el.innerHTML=a&&a.length?`<table style="min-width:0">${a.map(x=>`<tr><td>${fmtTs(x.created_at)}</td><td>${esc(x.note||'')}</td><td><button class="btn sec sm" data-bk="${esc(x.id)}">دانلود JSON</button></td></tr>`).join('')}</table>`:'هنوز نسخه‌ای ساخته نشده است.';
-  $$('[data-bk]',el).forEach(b=>b.onclick=async()=>{try{const r=await sb(`/rest/v1/ord_backups?id=eq.${b.dataset.bk}&select=data`,{auth:true});download('server-backup.json',JSON.stringify(r[0].data),'application/json')}catch(e){note(err(e))}})}
- catch(e){el.textContent='در دسترس نیست (اسکریپت SQL جدید را اجرا کنید): '+err(e)}}
-function bindBackups(){const b=$('#bkNow');if(b)b.onclick=async()=>{try{await sb('/rest/v1/rpc/ord_snapshot',{method:'POST',auth:true,body:{p_note:'دستی'}});note('پشتیبان ساخته شد ✓');loadBackups()}catch(e){note(err(e))}};loadBackups()}
 
 /* ---------- ثبت ورود/خروج توسط خود پرسنل (لینک شخصی) ---------- */
 const genCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join('');
@@ -2900,7 +2918,7 @@ function catFiltered(){
 function viewCatalog(){
  const cols=S.cat.cols,m=S.cat.meta;
  if(!cols.length)return `<div class="card"><h2>کالا و موجودی</h2><p class="muted">هنوز فایلی وارد نشده است.${catEdit()?' از زیرتب «ورود اکسل» فایل کالا و موجودی را وارد کنید.':' مدیر باید فایل کالا را وارد کند.'}</p></div>`;
- return `<div class="card"><div class="row"><div class="fld" style="flex:2"><input id="cgq" placeholder="جستجو در همه ستون‌ها (نام، کد، بارکد…)" value="${esc(S.catQ)}"></div><button class="chip" id="cgClear">پاک کردن فیلترها</button><button class="chip" id="cgCols">ستون‌ها</button><button class="chip" id="cgX">خروجی CSV</button>${isMgr()?'<button class="chip" id="cgShop">🛒 ارسال به فروشگاه آنلاین</button>':''}${catEdit()||role==='clerk'?'<button class="chip" id="cgWs">ضایعات از لیست مرجوعی</button>':''}${catEdit()?'<button class="chip" id="cgIx">خروجی برای لینک تصویر</button><button class="chip" id="cgIi">ورود لینک تصویر</button>':''}${catEdit()?'<button class="btn" id="cgAdd">＋ کالای جدید</button>':''}</div>
+ return `<div class="card"><div class="row"><div class="fld" style="flex:2"><input id="cgq" placeholder="جستجو در همه ستون‌ها (نام، کد، بارکد…)" value="${esc(S.catQ)}"></div><button class="chip" id="cgClear">پاک کردن فیلترها</button><button class="chip" id="cgCols">ستون‌ها</button><button class="chip" id="cgX">خروجی CSV</button>${isMgr()?'':''}${catEdit()||role==='clerk'?'<button class="chip" id="cgWs">ضایعات از لیست مرجوعی</button>':''}${catEdit()?'<button class="chip" id="cgIx">خروجی برای لینک تصویر</button><button class="chip" id="cgIi">ورود لینک تصویر</button>':''}${catEdit()?'<button class="btn" id="cgAdd">＋ کالای جدید</button>':''}</div>
   <div class="hint"><span id="cgCount"></span> · آخرین بروزرسانی با اکسل: ${m&&m.updated_at?fmtTs(m.updated_at):'—'}${m&&m.filename?' ('+esc(m.filename)+')':''}${S.catOffline?' · <b style="color:var(--bad)">حالت آفلاین: نسخه ذخیره‌شده در دستگاه</b>':' · نسخه برای استفاده آفلاین در دستگاه ذخیره می‌شود'}</div>
   <div class="hint">در ردیف زیر عنوان ستون‌ها هر ستون را جداگانه فیلتر کنید؛ برای ستون‌های عددی <b>&gt;100</b>، <b>&lt;=50</b> یا <b>10-20</b> هم کار می‌کند. روی عنوان بزنید تا مرتب شود. ${catEdit()?'برای اصلاح، دکمه ✎ ابتدای ردیف را بزنید.':''}</div></div><div id="cgbox"></div>`}
 function drawCatalog(){
@@ -2966,7 +2984,7 @@ function bindCatImport(){
    const meta={columns:cols,rows:rows.length,batch,updated_at:new Date().toISOString(),filename:t.name,keyCol:key,mode};
    await sb('/rest/v1/ord_meta?on_conflict=key',{method:'POST',auth:true,body:{key:'catalog',value:meta},prefer:'resolution=merge-duplicates,return=minimal'});
    await IDB.set('catalog',null);S.cat={cols:[],rows:[],meta:null};S.catLoaded=false;S.catLoading=false;S.catFailed=null;S.catTbl=null;S.subs.catalog='list';
-   await loadCat();note('کالاها بروزرسانی شد ✓ ('+rows.length+' ردیف)');render();if(isMgr()&&confirm('کالاها به فروشگاه آنلاین هم ارسال شود؟'))shopSync()}
+   await loadCat();note('کالاها بروزرسانی شد ✓ ('+rows.length+' ردیف)');render()}
   catch(e){note('خطا: '+err(e));go.disabled=false;go.textContent='ورود به دیتابیس'}}}
 
 
@@ -2999,7 +3017,7 @@ function buildXlsx(sheets){
  sheets.forEach((s,i)=>files.push({name:`xl/worksheets/sheet${i+1}.xml`,data:sheetXml(s.rows)}));
  return zipStore(files)}
 /* ترتیب جدول‌ها مهم است (جدول‌های وابسته بعد از والد) */
-const EXPORT_TABLES=[['kb_customers','مشتریان (قرعه‌کشی/کالا برگ)'],['cu_invoices','فاکتور مشتریان'],['kb_receipts','کالا برگ: فیش‌ها'],['lt_slips','قرعه‌کشی: برگه‌ها'],['acc_accounts','حسابداری: حساب‌ها'],['acc_entries','حسابداری: دفتر کل'],['acc_recurring','حسابداری: تکرارشونده'],['ord_companies','شرکت‌ها'],['ord_orders','سفارش‌ها'],['ord_cheques','چک‌ها'],['ord_company_submissions','درخواست‌ها'],['ord_sales','فروش روزانه'],['ord_catalog','کالا و موجودی'],['hr_people','نفرات'],['hr_logs','ورود و خروج'],['hr_adjust','تعدیلات حقوق'],['hr_monthly_manual','کارکرد و حقوق توافقی ماهانه'],['ord_holidays','تعطیلات'],['ord_staff','کاربران'],['ord_meta','تنظیمات برنامه'],['avail','روزهای نوبت'],['day_codes','کدهای روز'],['bookings','نوبت‌ها'],['invites','دعوت‌نامه‌ها'],['visitors','ویزیتورهای قدیمی'],['settings','تنظیمات نوبت‌دهی']];
+const EXPORT_TABLES=[['kb_customers','مشتریان (قرعه‌کشی/کالا برگ)'],['cu_invoices','فاکتور مشتریان'],['kb_receipts','کالا برگ: فیش‌ها'],['lt_slips','قرعه‌کشی: برگه‌ها'],['acc_accounts','حسابداری: حساب‌ها'],['acc_entries','حسابداری: دفتر کل'],['acc_recurring','حسابداری: تکرارشونده'],['ord_companies','شرکت‌ها'],['ord_orders','سفارش‌ها'],['ord_cheques','چک‌ها'],['ord_company_submissions','درخواست‌ها'],['ord_sales','فروش روزانه'],['hr_people','نفرات'],['hr_logs','ورود و خروج'],['hr_adjust','تعدیلات حقوق'],['hr_monthly_manual','کارکرد و حقوق توافقی ماهانه'],['ord_holidays','تعطیلات'],['ord_staff','کاربران'],['ord_meta','تنظیمات برنامه'],['avail','روزهای نوبت'],['day_codes','کدهای روز'],['bookings','نوبت‌ها'],['invites','دعوت‌نامه‌ها'],['visitors','ویزیتورهای قدیمی'],['settings','تنظیمات نوبت‌دهی']];
 async function fetchAllRaw(t){
  const get=async order=>{let out=[],off=0;for(;;){const a=await sb(`/rest/v1/${t}?select=*${order?'&order='+order:''}&limit=1000&offset=${off}`,{auth:true});out=out.concat(a||[]);if(!a||a.length<1000)break;off+=1000}return out};
  try{return await get('id.asc')}catch(e){return await get('')}}
@@ -3036,8 +3054,8 @@ function buildSql(data){
  out.push('commit;');return out.join('\n')}
 const exportCard0=()=>`<div class="card"><h2>خروجی کامل همه داده‌ها (پشتیبان)</h2><p class="muted">همه‌ی جدول‌های پایگاه داده (سفارش‌ها، شرکت‌ها، چک‌ها، فروش، کالا، حضور و حقوق، نوبت‌ها، دعوت‌نامه‌ها و…) را یک‌جا دریافت کنید.</p>
  <div class="row"><button class="btn" id="exAll">⬇ اکسل کامل (یک فایل)</button><button class="btn" id="exSql">⬇ اسکریپت SQL</button><button class="btn sec" id="exJson">⬇ JSON کامل</button></div><div id="exInfo" class="hint"></div></div>`;
-async function collectAll(onStep){const data={},skipped=[];
- for(const [t,label] of EXPORT_TABLES){onStep(label);try{data[t]=await fetchAllRaw(t)}catch(e){skipped.push([t,label,String((e&&e.message)||e).slice(0,100)])}}
+async function collectAll(onStep,tabs){const data={},skipped=[];
+ for(const [t,label] of (tabs||EXPORT_TABLES)){onStep(label);try{data[t]=await fetchAllRaw(t)}catch(e){skipped.push([t,label,String((e&&e.message)||e).slice(0,100)])}}
  return {data,skipped}}
 function bindExport(){
  const info=$('#exInfo'),a=$('#exAll'),j=$('#exJson'),q=$('#exSql');if(!a)return;
@@ -3433,8 +3451,6 @@ function bindQr(){const u=siteBase()+'?company';const c=$('#qrCopy');if(!c)retur
  $('#qrPrint').onclick=()=>{const w=window.open('','_blank');if(!w){note('پنجره چاپ مسدود شد');return}
   w.document.write(`<!doctype html><html dir="rtl" lang="fa"><meta charset="utf-8"><title>QR</title><body style="font-family:Tahoma,sans-serif;text-align:center;padding:30px"><h2>ثبت مشخصات شرکت — افق پلاس</h2><p>برای ثبت یا اصلاح مشخصات شرکت، کد را اسکن کنید</p>${qrSvg(u,360)}<p dir="ltr">${esc(u)}</p><script>setTimeout(function(){print()},300)<\/script>`);w.document.close()}}
 /* پشتیبان خودکار روزانه (هنگام باز شدن برنامه توسط مدیر) */
-async function autoBackup(){try{if(!isMgr())return;const d=fmtD(todayJ());if(localStorage.getItem('ord_bk_day')===d)return;
- await sb('/rest/v1/rpc/ord_snapshot',{method:'POST',auth:true,body:{p_note:'خودکار روزانه '+d}});localStorage.setItem('ord_bk_day',d)}catch(e){}}
 /* انتشار کاتالوگ برای سفارش‌گیری آنلاین مشتری */
 /* ---- فروش: تعداد مرجوعی و ترتیب روش‌ها ---- */
 const SM_ORDER=[/^نقد/,/کارت\s*به\s*کارت|c2c/i,/اقتصاد/,/کالا\s*برگ|kalabarg/i,/کوروش|kourosh/i,/تارا|tara/i,/تخفیف/,/نسیه|credit/i];
@@ -3638,7 +3654,7 @@ async function shopSync(){
   note('به فروشگاه ارسال شد ✓ ('+fa(n)+' کالا؛ گروه‌ها و تصاویر قبلی حفظ شد)',7000)}
  catch(e){note('خطا در ارسال به فروشگاه: '+err(e),7000)}
  shopSyncing=false}
-document.addEventListener('click',e=>{if(e.target&&e.target.id==='cgShop')shopSync()});
+document.addEventListener('click',e=>{if(e.target&&e.target.id==='cgShop')note('کالاها و فروشگاه یک جدول‌اند؛ نیازی به ارسال نیست')});
 
 /* ================= فیلتر مثل اکسل (مرتب‌سازی + تیک مقادیر) + فیلتر گروه/زیرگروه ================= */
 const XF={st:{}};
@@ -3826,12 +3842,21 @@ if(!PT_SECS.includes("mfin"))PT_SECS.push("mfin");
  bindReports=function(){oB.apply(this,arguments);tkBind()}})();
 
 /* ================= پشتیبان‌گیری کامل و بازیابی ================= */
-['shop_orders','shop_order_items','shop_customers','shop_products'].forEach((t,i)=>{if(!EXPORT_TABLES.some(x=>x[0]===t))EXPORT_TABLES.push([t,['سفارش‌های آنلاین','اقلام سفارش آنلاین','مشتریان فروشگاه','محصولات سایت'][i]])});
-const exportCard=()=>exportCard0()+`<div class="card"><h2>پشتیبان کامل و بازیابی</h2><p class="muted">«پشتیبان کامل» همهٔ جدول‌ها (سفارش‌ها، چک‌ها، فروش، کالا، حقوق، کاربران، تنظیمات و فرمول‌ها، سفارش‌ها و مشتریان فروشگاه آنلاین) و تنظیمات ذخیره‌شدهٔ همین مرورگر را در یک فایل JSON می‌گیرد. «بازیابی» همین فایل را برمی‌گرداند: ردیف‌های موجود به‌روز می‌شوند و ردیف‌های ازبین‌رفته برمی‌گردند؛ چیزی حذف نمی‌شود. قبل از بازیابی، خودکار یک نسخهٔ سرور هم گرفته می‌شود.</p>
- <div class="row"><button class="btn" id="bkFull">⬇ پشتیبان کامل (JSON)</button><button class="btn" id="bkMail">📧 آماده‌سازی پشتیبان برای ایمیل</button><button class="btn sec" id="bkRest">⬆ بازیابی از فایل پشتیبان</button><input type="file" id="bkFile" accept=".json,application/json" style="display:none"></div><div id="bkInfo" class="hint"></div></div>`;
+['shop_orders','shop_order_items','shop_products'].forEach((t,i)=>{if(!EXPORT_TABLES.some(x=>x[0]===t))EXPORT_TABLES.push([t,['سفارش‌های آنلاین','اقلام سفارش آنلاین','کالاها (جدول واحد کالا بر اساس بارکد)'][i]])});
+/* سه سطح پشتیبان: سبک = داده‌های روزمره | متوسط = سبک + کالاها و تنظیمات | کامل = متوسط + گزارش تغییرات و تصاویر */
+const BK_HEAVY=['shop_products','settings'];
+const BK_TABLES={light:EXPORT_TABLES.filter(x=>!BK_HEAVY.includes(x[0])),medium:EXPORT_TABLES,full:EXPORT_TABLES.concat([['shop_audit','گزارش تغییرات فروشگاه'],['acc_log','گزارش حسابداری'],['acc_photos','تصاویر حسابداری']])};
+const BK_NAME={light:'سبک',medium:'متوسط',full:'کامل'};
+const exportCard=()=>exportCard0()+`<div class="card"><h2>پشتیبان‌گیری (سبک / متوسط / کامل)</h2><p class="muted">
+ <b>سبک</b>: داده‌های روزمره (سفارش، چک، فروش، حسابداری، حقوق، مشتریان…) — کم‌حجم.<br>
+ <b>متوسط</b>: سبک + کالاها (با بارکد) + تنظیمات و صفحهٔ فروشگاه.<br>
+ <b>کامل</b>: همه‌چیز + گزارش تغییرات و تصاویر حسابداری + تنظیمات همین مرورگر.<br>
+ پشتیبان خودکار روی سرور: هر روز سبک، هر جمعه متوسط و اول هر ماه کامل، به ایمیل شما فرستاده می‌شود (راه‌اندازی یک‌باره در گیت‌هاب؛ راهنما در فایل daily-backup-setup).</p>
+ <div class="row" style="flex-wrap:wrap">${['light','medium','full'].map(l=>`<button class="btn ${l==='light'?'sec':''}" data-bkl="${l}">⬇ ${BK_NAME[l]}</button>`).join('')}</div>
+ <div class="row" style="flex-wrap:wrap"><button class="btn sec" id="bkMail">📧 آماده‌سازی برای ایمیل (سطح کامل)</button><button class="btn sec" id="bkRest">⬆ بازیابی از فایل پشتیبان</button><input type="file" id="bkFile" accept=".json,application/json" style="display:none"></div><div id="bkInfo" class="hint"></div></div>`;
 const LOCAL_SKIP=/sess|token|auth|bk_day|nfired|supabase/i;
 const localPrefs=()=>{const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^ord_/.test(k)&&!LOCAL_SKIP.test(k))o[k]=localStorage.getItem(k)}}catch(e){}return o};
-const RS_ORDER=['settings','ord_meta','kb_customers','cu_invoices','kb_receipts','lt_slips','acc_accounts','acc_entries','acc_recurring','ord_companies','ord_staff','ord_orders','ord_cheques','ord_company_submissions','ord_sales','ord_catalog','ord_holidays','hr_people','hr_logs','hr_adjust','hr_monthly_manual','avail','day_codes','bookings','invites','visitors','shop_products','shop_customers','shop_orders','shop_order_items'];
+const RS_ORDER=['settings','ord_meta','kb_customers','cu_invoices','kb_receipts','lt_slips','acc_accounts','acc_entries','acc_recurring','ord_companies','ord_staff','ord_orders','ord_cheques','ord_company_submissions','ord_sales','ord_holidays','hr_people','hr_logs','hr_adjust','hr_monthly_manual','avail','day_codes','bookings','invites','visitors','shop_products','shop_orders','shop_order_items'];
 async function restoreUpsert(t,rows){let done=0,pk=(t==='ord_meta'||t==='settings')?'?on_conflict=key':'';let drop=[];
  for(let i=0;i<rows.length;i+=100){let chunk=rows.slice(i,i+100);
   for(let tr=0;tr<4;tr++){const body=drop.length?chunk.map(r=>{const o=Object.assign({},r);drop.forEach(c=>delete o[c]);return o}):chunk;
@@ -3839,10 +3864,11 @@ async function restoreUpsert(t,rows){let done=0,pk=(t==='ord_meta'||t==='setting
    catch(e){const m=String((e&&e.message)||''),c=(m.match(/column "([^"]+)"/)||[])[1];if(c&&/generated|identity|cannot insert|non-DEFAULT/i.test(m)&&!drop.includes(c)){drop.push(c);continue}throw e}}}
  return done}
 const _bkExp=bindExport;
-bindExport=function(){_bkExp();const full=$('#bkFull');if(!full)return;const info=$('#bkInfo'),file=$('#bkFile');
- full.onclick=async()=>{full.disabled=true;try{const {data,skipped}=await collectAll(l=>{info.textContent='در حال دریافت: '+l+' …'});
-   const day=fmtD(todayJ()).replace(/\//g,'-');download('full-backup-complete-'+day+'.json',JSON.stringify({app:'ofogh-plus',version:2,exported_at:new Date().toISOString(),unit_note:'ord_orders.amount به تومان (مقدار خام دیتابیس)؛ سایر مبالغ ریال',data,local:localPrefs()}),'application/json');
-   info.textContent='پشتیبان کامل دریافت شد ✓ ('+Object.keys(data).filter(k=>data[k]&&data[k].length).length+' جدول'+(skipped.length?' · '+skipped.length+' جدول در دسترس نبود':'')+')'}catch(e){info.textContent='خطا: '+err(e)}full.disabled=false};
+bindExport=function(){_bkExp();const info=$('#bkInfo'),file=$('#bkFile');if(!info)return;
+ const bkPackOf=async lv=>{const {data,skipped}=await collectAll(l=>{info.textContent='در حال دریافت: '+l+' …'},BK_TABLES[lv]);
+  return {skipped,data,text:JSON.stringify({app:'ofogh-plus',version:3,level:lv,exported_at:new Date().toISOString(),unit_note:'ord_orders.amount به تومان (مقدار خام دیتابیس)؛ سایر مبالغ ریال',data,local:lv==='light'?{}:localPrefs()})}};
+ $$('[data-bkl]').forEach(b=>b.onclick=async()=>{const lv=b.dataset.bkl;b.disabled=true;try{const r=await bkPackOf(lv);const day=fmtD(todayJ()).replace(/\//g,'-');download('backup-'+lv+'-'+day+'.json',r.text,'application/json');
+  info.textContent='پشتیبان '+BK_NAME[lv]+' دریافت شد ✓ ('+Object.keys(r.data).filter(k=>r.data[k]&&r.data[k].length).length+' جدول، '+Math.round(r.text.length/1048576*10)/10+' مگابایت'+(r.skipped.length?' · '+r.skipped.length+' جدول در دسترس نبود':'')+')'}catch(e){info.textContent='خطا: '+err(e)}b.disabled=false});
  const BK_MAIL='se09307991325@gmail.com';let bkPack=null;const bkm=$('#bkMail');
  if(bkm)bkm.onclick=async()=>{const day=fmtD(todayJ()).replace(/\//g,'-');
   if(bkPack){const {f,text,name}=bkPack,subj='پشتیبان سوپر اپ افق پلاس '+day;
@@ -3850,16 +3876,17 @@ bindExport=function(){_bkExp();const full=$('#bkFull');if(!full)return;const inf
     else{download(name,text,'application/json');location.href='mailto:'+BK_MAIL+'?subject='+encodeURIComponent(subj)+'&body='+encodeURIComponent('فایل پشتیبان دانلودشده ('+name+') را به این ایمیل پیوست کنید.')}
     info.textContent='ارسال شروع شد؛ در برنامه ایمیل گیرنده را '+BK_MAIL+' بگذارید.'}catch(e){info.textContent=(e&&e.name==='AbortError')?'ارسال لغو شد':'خطا: '+err(e)}
    bkPack=null;bkm.textContent='📧 آماده‌سازی پشتیبان برای ایمیل';return}
-  bkm.disabled=true;try{const {data}=await collectAll(l=>{info.textContent='در حال دریافت: '+l+' …'});
-   const text=JSON.stringify({app:'ofogh-plus',version:2,exported_at:new Date().toISOString(),unit_note:'ord_orders.amount به تومان (مقدار خام دیتابیس)؛ سایر مبالغ ریال',data,local:localPrefs()}),name='full-backup-complete-'+day+'.json';
+  bkm.disabled=true;try{const {text}=await bkPackOf('full');const name='backup-full-'+day+'.json';
    bkPack={text,name,f:new File([text],name,{type:'application/json'})};bkm.textContent='📤 ارسال به ایمیل ('+BK_MAIL+')';info.textContent='پشتیبان آماده است؛ دوباره دکمه را بزنید و برنامه ایمیل (Gmail) را انتخاب کنید.'}catch(e){info.textContent='خطا: '+err(e)}bkm.disabled=false};
  $('#bkRest').onclick=()=>file.click();
  file.onchange=async()=>{const f=file.files[0];file.value='';if(!f)return;let obj;try{obj=JSON.parse(await f.text())}catch(e){info.textContent='فایل JSON معتبر نیست';return}
   const data=obj.data||obj;const tabs=RS_ORDER.concat(Object.keys(data).filter(k=>!RS_ORDER.includes(k))).filter(t=>Array.isArray(data[t])&&data[t].length);
   if(!tabs.length){info.textContent='داده‌ای برای بازیابی در فایل پیدا نشد';return}
   if(!confirm('بازیابی از فایل «'+f.name+'»:\n'+tabs.map(t=>t+': '+data[t].length+' ردیف').join('\n')+'\n\nردیف‌های موجود به‌روز و ردیف‌های ازبین‌رفته برگردانده می‌شوند (چیزی حذف نمی‌شود). ادامه می‌دهید؟'))return;
-  try{await sb('/rest/v1/rpc/ord_snapshot',{method:'POST',auth:true,body:{p_note:'قبل از بازیابی'}})}catch(e){}
-  const rep=[];for(const t of tabs){info.textContent='در حال بازیابی: '+t+' …';try{const n=await restoreUpsert(t,data[t]);rep.push(t+': '+n+' ✓')}catch(e){rep.push(t+': ناموفق — '+String((e&&e.message)||e).slice(0,90))}}
+  const rep=[];for(const t of tabs){info.textContent='در حال بازیابی: '+t+' …';try{
+   if(t==='ord_catalog'){rep.push('ord_catalog: ردشد (داده در shop_products است)');continue}
+   const rows=t==='shop_customers'?data[t].map(r=>({mobile:r.phone,name:r.name||'بدون نام',address:r.address,location:r.location,note:r.note,first_at:r.first_at,last_at:r.last_at})):data[t];
+   const n=await restoreUpsert(t==='shop_customers'?'kb_customers':t,rows);rep.push(t+': '+n+' ✓')}catch(e){rep.push(t+': ناموفق — '+String((e&&e.message)||e).slice(0,90))}}
   if(obj.local&&typeof obj.local==='object'){try{Object.entries(obj.local).forEach(([k,v])=>{if(/^ord_/.test(k)&&!LOCAL_SKIP.test(k))localStorage.setItem(k,v)});rep.push('تنظیمات مرورگر ✓')}catch(e){}}
   info.innerHTML='<b>نتیجهٔ بازیابی:</b><br>'+rep.map(esc).join('<br>');try{await reload()}catch(e){}}};
 
@@ -4794,7 +4821,7 @@ function bindInv(){
 
 const KBS_V={'sales.inv':viewInv,'sales.kb':viewKb,'sales.lot':viewLt,'sales.cust':viewCust,'hr.shift':viewShift},KBS_B={'sales.inv':bindInv,'sales.kb':bindKb,'sales.lot':bindLt,'sales.cust':bindCust,'hr.shift':bindShift};
 
-return {role:()=>role,punch:punchDo,punchSet:punchSet,punchView,perms,ownerView,clerkView,clerkLogin,bind,reset,boot,retry,refresh,sec:secGo,sub:subGo,newOrder:()=>openOrder(),afterLogin:async()=>{role=null;S.loaded=false;S.failed=null;await loadMe()}};
+return {role:()=>role,punch:punchDo,punchSet:punchSet,punchView,perms,ownerView,clerkView,clerkLogin,bind,reset,boot,retry,refresh,sec:secGo,sub:subGo,grp:grpGo,item:itemGo,newOrder:()=>openOrder(),afterLogin:async()=>{role=null;S.loaded=false;S.failed=null;await loadMe()}};
 })();
 
 /* ===================================================================
